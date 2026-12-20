@@ -596,7 +596,32 @@ setTrashInstallations(trashInstallationResult.data || []);
   await loadData();
   alert('Contratto spostato nel Cestino. Il compenso storico è stato conservato.');
 }
+async function restoreContract(contract) {
+  if (!isAdmin) return;
 
+  const confirmed = window.confirm(
+    `Vuoi ripristinare il contratto di ${contract.first_name} ${contract.last_name}?`
+  );
+
+  if (!confirmed) return;
+
+  setSaving(true);
+
+  const { error } = await supabase
+    .from('contracts')
+    .update({ deleted_at: null })
+    .eq('id', contract.id);
+
+  setSaving(false);
+
+  if (error) {
+    alert('Errore durante il ripristino: ' + error.message);
+    return;
+  }
+
+  await loadData();
+  alert('Contratto ripristinato. Il compenso storico è nuovamente attivo.');
+}
   function getContractStatus(date) {
     if (!date) {
       return { label: 'Attivo · Senza scadenza', color: '#059669' };
