@@ -369,7 +369,32 @@ setTrashInstallations(trashInstallationResult.data || []);
     alert('Errore durante il ripristino: ' + error.message);
     return;
   }
+async function deleteClient(client) {
+  if (!isAdmin) return;
 
+  const confirmed = window.confirm(
+    `Vuoi spostare il cliente ${client.name} nel Cestino?`
+  );
+
+  if (!confirmed) return;
+
+  setSaving(true);
+
+  const { error } = await supabase
+    .from('clients')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', client.id);
+
+  setSaving(false);
+
+  if (error) {
+    alert('Errore durante lo spostamento nel Cestino: ' + error.message);
+    return;
+  }
+
+  await loadData();
+  alert('Cliente spostato nel Cestino.');
+}
   await loadData();
   alert('Cliente ripristinato!');
 }
