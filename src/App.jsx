@@ -1,35 +1,300 @@
-import React, { useState } from 'react';
+
+import React, { useEffect, useState } from 'react';
 import {
   ClipboardList, Users, Building2, Wallet,
-  BarChart3, Settings, Plus, Search, Menu,
-  ArrowLeft, CalendarDays, MapPin, Phone
+  BarChart3, Settings, Plus, Search,
+  ArrowLeft, MapPin, LogOut, LoaderCircle
 } from 'lucide-react';
+import { supabase } from './supabase';
 
 export default function App() {
+  const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
   const [page, setPage] = useState('home');
   const [installations, setInstallations] = useState([]);
+  const [clients, setClients] = useState([]);
+  const [providers, setProviders] = useState([]);
   const [search, setSearch] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const isAdmin = profile?.role === 'admin';
 
   const menu = [
     { id: 'installations', title: 'Installazioni', icon: ClipboardList, color: '#2563eb' },
     { id: 'clients', title: 'Clienti', icon: Users, color: '#0891b2' },
     { id: 'providers', title: 'Provider', icon: Building2, color: '#7c3aed' },
-    { id: 'finances', title: 'Incassi', icon: Wallet, color: '#059669' },
-    { id: 'statistics', title: 'Statistiche', icon: BarChart3, color: '#d97706' },
+    ...(isAdmin ? [
+      { id: 'finances', title: 'Incassi', icon: Wallet, color: '#059669' },
+      { id: 'statistics', title: 'Statistiche', icon: BarChart3, color: '#d97706' }
+    ] : []),
     { id: 'settings', title: 'Impostazioni', icon: Settings, color: '#64748b' }
   ];
 
   const current = menu.find(item => item.id === page);
 
-  function addInstallation() {
-    const client = prompt('Nome cliente:');
-    if (!client) return;
+  useEffect(() => {
+    let mounted = true;
+
+    async function checkSession() {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (!mounted) return;
+
+      if (error) {
+        setLoginError(error.message);
+      }
+
+      setUser(data.session?.user ?? null);
+      setLoading(false);
+    }
+
+    checkSession();
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (mounted) {
+          setUser(session?.user ?? null);
+          setProfile(null);
+        }
+      }
+    );
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setProfile(null);
+      setInstallations([]);
+      return;
+    }
+
+    loadData();
+  }, [user]);
+
+  async function loadData() {
+    setError('');
+
+    const { data: profileData, error: profileError } = await supabase
+      .from('profiles')
+      .select('id, email, full_name, role')
+      .eq('id', user.id)
+      .single();
+
+    if (profileError) {
+      setError('Impossibile leggere il profilo: ' + profileError.message);
+      return;
+    }
+
+    setProfile(profileData);
+
+    const [installationResult, clientResult, providerResult] =
+      await Promise.all([
+        supabase
+          .from('installations')
+          .select('id, installation_date, address, status, notes, clients(name), providers(name)')
+          .order('created_at', { ascending: false }),
+        supabase.from('clients').select('id, name').order('name'),
+        supabase.from('providers').select('id, name').eq('active', true).order('name')
+      ]);
+
+    if (installationResult.error) {
+      setError('Errore installazioni: ' + installationResult.error.message);
+      return;
+    }
+
+    if (clientResult.error) {
+      setError('Errore clienti: ' + clientResult.error.message);
+      return;
+    }
+
+    if (providerResult.error) {
+      setError('Errore provider: ' + providerResult.error.message);
+      return;
+    }
+
+    setInstallations(installationResult.data || []);
+    setClients(clientResult.data || []);
+    setProviders(providerResult.data || []);
+  }
+
+  async function login(e) {
+    e.preventDefault();
+    setLoginError('');
+    setLoading(true);
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password
+    });
+
+    if (error) {
+      setLoginError(error.message);
+    }
+
+    setLoading(false);
+  }
+
+  async function logout() {
+    await supabase.auth.signOut();
+    setPage('home');
+  }
+
+  async function addClient() {
+    const name = prompt('Nome del cliente:');
+    if (!name?.trim()) return;
+
+    const { error } = await supabase
+      .from('clients')
+      .insert({ name: name.trim() });
+
+    if (error) {
+      alert('Errore: ' + error.message);
+      return;
+    }
+
+    await loadData();
+    alert('Cliente inserito!');
+  }
+
+  async function addProvider() {
+    const name = prompt('Nome del provider:');
+    if (!name?.trim()) return;
+
+    const { error } = await supabase
+      .from('providers')
+      .insert({ name: name.trim() });
+
+    if (error) {
+      alert('Errore: ' + error.message);
+      return;
+    }
+
+    await loadData();
+    alert('Provider inserito!');
+  }
+
+  async function addInstallation() {
+    if (clients.length === 0) {
+      alert('Prima inserisci almeno un cliente nella sezione Clienti.');
+      return;
+    }
+
+    if (providers.length === 0) {
+      alert('Prima inserisci almeno un provider nella sezione Provider.');
+      return;
+    }
+
+    const clientName = prompt(
+      'Nome cliente:\n' + clients.map(c => c.name).join('\n')
+    );
+    if (!clientName) return;
+
+    const client = clients.find(
+      c => c.name.toLowerCase() === clientName.trim().toLowerCase()
+    );
+
+    if (!client) {
+      alert('Cliente non trovato. Inseriscilo prima nella sezione Clienti.');
+      return;
+    }
+
+    const providerName = prompt(
+      'Nome provider:\n' + providers.map(p => p.name).join('\n')
+    );
+    if (!providerName) return;
+
+    const provider = providers.find(
+      p => p.name.toLowerCase() === providerName.trim().toLowerCase()
+    );
+
+    if (!provider) {
+      alert('Provider non trovato. Inseriscilo prima nella sezione Provider.');
+      return;
+    }
+
     const address = prompt('Indirizzo installazione:') || '';
-    const provider = prompt('Provider:') || '';
-    setInstallations(old => [
-      ...old,
-      { id: Date.now(), client, address, provider, status: 'Da programmare' }
-    ]);
+    const date = prompt('Data installazione (AAAA-MM-GG), lascia vuoto se da programmare:') || '';
+    const notes = prompt('Note (facoltative):') || '';
+
+    setSaving(true);
+
+    const { error } = await supabase
+      .from('installations')
+      .insert({
+        client_id: client.id,
+        provider_id: provider.id,
+        address,
+        installation_date: date || null,
+        status: date ? 'scheduled' : 'pending',
+        notes,
+        created_by: user.id
+      });
+
+    setSaving(false);
+
+    if (error) {
+      alert('Errore nel salvataggio: ' + error.message);
+      return;
+    }
+
+    await loadData();
+    alert('Installazione salvata correttamente!');
+  }
+
+  if (loading) {
+    return (
+      <div style={centerStyle}>
+        <LoaderCircle size={35} />
+        <p>Caricamento Install Manager...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div style={loginStyle}>
+        <form onSubmit={login} style={loginCardStyle}>
+          <div style={{ fontSize: 32, marginBottom: 12 }}>🔧</div>
+          <h1 style={{ margin: 0 }}>INSTALL MANAGER</h1>
+          <p style={{ color: '#64748b' }}>Giuseppe Astone Multiservice</p>
+
+          <label style={labelStyle}>Email</label>
+          <input
+            style={inputStyle}
+            type="email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            placeholder="La tua email"
+            required
+          />
+
+          <label style={labelStyle}>Password</label>
+          <input
+            style={inputStyle}
+            type="password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            placeholder="La tua password"
+            required
+          />
+
+          {loginError && <p style={{ color: '#dc2626' }}>{loginError}</p>}
+
+          <button type="submit" style={primaryButtonStyle}>
+            Accedi
+          </button>
+        </form>
+      </div>
+    );
   }
 
   return (
@@ -39,7 +304,9 @@ export default function App() {
           <div className="brand">INSTALL MANAGER</div>
           <div className="subtitle">Giuseppe Astone Multiservice</div>
         </div>
-        <div className="avatar">GA</div>
+        <button onClick={logout} title="Esci" style={logoutStyle}>
+          <LogOut size={20} />
+        </button>
       </header>
 
       <main className="main">
@@ -47,7 +314,7 @@ export default function App() {
           <>
             <section className="welcome">
               <div className="eyebrow">GESTIONALE AZIENDALE</div>
-              <h1>Ciao Giuseppe!</h1>
+              <h1>Ciao {profile?.full_name || 'Benvenuto'}!</h1>
               <p>Benvenuto in Install Manager.</p>
             </section>
 
@@ -56,8 +323,11 @@ export default function App() {
               {menu.map(item => {
                 const Icon = item.icon;
                 return (
-                  <button className="menu-card" key={item.id}
-                    onClick={() => setPage(item.id)}>
+                  <button
+                    className="menu-card"
+                    key={item.id}
+                    onClick={() => setPage(item.id)}
+                  >
                     <span className="menu-icon" style={{ background: item.color }}>
                       <Icon size={27} color="white" />
                     </span>
@@ -79,53 +349,119 @@ export default function App() {
             <button className="back-button" onClick={() => setPage('home')}>
               <ArrowLeft size={18} /> Torna al menu
             </button>
+
             <h1>{current?.title || page}</h1>
 
-            {page === 'installations' ? (
+            {error && (
+              <div style={{ color: '#b91c1c', marginBottom: 16 }}>
+                {error}
+              </div>
+            )}
+
+            {page === 'installations' && (
               <>
                 <div className="toolbar">
                   <div className="search-box">
                     <Search size={18} />
-                    <input value={search} onChange={e => setSearch(e.target.value)}
-                      placeholder="Cerca installazione..." />
+                    <input
+                      value={search}
+                      onChange={e => setSearch(e.target.value)}
+                      placeholder="Cerca installazione..."
+                    />
                   </div>
-                  <button className="add-button" onClick={addInstallation}>
-                    <Plus size={19} /> Nuova
+                  <button
+                    className="add-button"
+                    onClick={addInstallation}
+                    disabled={saving}
+                  >
+                    <Plus size={19} /> {saving ? 'Salvataggio...' : 'Nuova'}
                   </button>
                 </div>
 
                 {installations.filter(x =>
-                  `${x.client} ${x.address} ${x.provider}`.toLowerCase()
-                    .includes(search.toLowerCase())
+                  `${x.clients?.name || ''} ${x.address || ''} ${x.providers?.name || ''}`
+                    .toLowerCase().includes(search.toLowerCase())
                 ).length === 0 ? (
                   <div className="empty">
                     <ClipboardList size={42} />
                     <h3>Nessuna installazione</h3>
                     <p>Premi “Nuova” per inserire la prima installazione.</p>
                   </div>
-                ) : installations.filter(x =>
-                  `${x.client} ${x.address} ${x.provider}`.toLowerCase()
-                    .includes(search.toLowerCase())
-                ).map(x => (
-                  <div className="installation-card" key={x.id}>
-                    <strong>{x.client}</strong>
-                    <p><MapPin size={15} /> {x.address || 'Indirizzo non inserito'}</p>
-                    <p><Building2 size={15} /> {x.provider || 'Provider non inserito'}</p>
-                    <span className="status">{x.status}</span>
+                ) : (
+                  installations.filter(x =>
+                    `${x.clients?.name || ''} ${x.address || ''} ${x.providers?.name || ''}`
+                      .toLowerCase().includes(search.toLowerCase())
+                  ).map(x => (
+                    <div className="installation-card" key={x.id}>
+                      <strong>{x.clients?.name || 'Cliente'}</strong>
+                      <p><MapPin size={15} /> {x.address || 'Indirizzo non inserito'}</p>
+                      <p><Building2 size={15} /> {x.providers?.name || 'Provider non inserito'}</p>
+                      <span className="status">
+                        {({
+                          pending: 'Da programmare',
+                          scheduled: 'Programmato',
+                          completed: 'Completato',
+                          cancelled: 'Annullato'
+                        })[x.status] || x.status}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </>
+            )}
+
+            {page === 'clients' && (
+              <>
+                <button className="add-button" onClick={addClient}>
+                  <Plus size={19} /> Nuovo cliente
+                </button>
+                {clients.map(c => (
+                  <div className="installation-card" key={c.id}>
+                    <strong>{c.name}</strong>
                   </div>
                 ))}
+                {clients.length === 0 && <p>Nessun cliente inserito.</p>}
               </>
-            ) : page === 'finances' || page === 'statistics' ? (
+            )}
+
+            {page === 'providers' && (
+              <>
+                <button className="add-button" onClick={addProvider}>
+                  <Plus size={19} /> Nuovo provider
+                </button>
+                {providers.map(p => (
+                  <div className="installation-card" key={p.id}>
+                    <strong>{p.name}</strong>
+                  </div>
+                ))}
+                {providers.length === 0 && <p>Nessun provider inserito.</p>}
+              </>
+            )}
+
+            {page === 'finances' && isAdmin && (
               <div className="notice">
                 <Wallet size={35} />
-                <h3>Area riservata</h3>
-                <p>Questa sezione sarà collegata ai dati economici e sarà visibile solo all'amministratore.</p>
+                <h3>Area economica</h3>
+                <p>La gestione degli incassi verrà sviluppata nel prossimo passaggio.</p>
               </div>
-            ) : (
-              <div className="empty">
-                <Settings size={40} />
-                <h3>Sezione in preparazione</h3>
-                <p>Qui inseriremo le funzioni dedicate a {current?.title.toLowerCase()}.</p>
+            )}
+
+            {page === 'statistics' && isAdmin && (
+              <div className="notice">
+                <BarChart3 size={35} />
+                <h3>Statistiche</h3>
+                <p>Le statistiche verranno sviluppate nel prossimo passaggio.</p>
+              </div>
+            )}
+
+            {page === 'settings' && (
+              <div className="installation-card">
+                <strong>Account</strong>
+                <p>{profile?.email || user.email}</p>
+                <p>Ruolo: {isAdmin ? 'Amministratore' : 'Dipendente'}</p>
+                <button className="add-button" onClick={logout}>
+                  <LogOut size={18} /> Esci
+                </button>
               </div>
             )}
           </>
@@ -136,3 +472,69 @@ export default function App() {
     </div>
   );
 }
+
+const centerStyle = {
+  minHeight: '100vh',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 12,
+  fontFamily: 'Arial, sans-serif'
+};
+
+const loginStyle = {
+  minHeight: '100vh',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  background: '#f1f5f9',
+  padding: 20,
+  fontFamily: 'Arial, sans-serif'
+};
+
+const loginCardStyle = {
+  background: 'white',
+  padding: 32,
+  borderRadius: 18,
+  width: '100%',
+  maxWidth: 390,
+  boxSizing: 'border-box',
+  boxShadow: '0 10px 35px rgba(0,0,0,0.08)'
+};
+
+const labelStyle = {
+  display: 'block',
+  marginTop: 18,
+  marginBottom: 7,
+  fontWeight: 600
+};
+
+const inputStyle = {
+  width: '100%',
+  padding: 13,
+  border: '1px solid #cbd5e1',
+  borderRadius: 9,
+  boxSizing: 'border-box',
+  fontSize: 16
+};
+
+const primaryButtonStyle = {
+  width: '100%',
+  padding: 14,
+  marginTop: 22,
+  border: 0,
+  borderRadius: 9,
+  background: '#2563eb',
+  color: 'white',
+  fontWeight: 700,
+  fontSize: 16,
+  cursor: 'pointer'
+};
+
+const logoutStyle = {
+  border: 0,
+  background: 'transparent',
+  cursor: 'pointer',
+  padding: 8
+};
