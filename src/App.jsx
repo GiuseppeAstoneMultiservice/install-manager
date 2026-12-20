@@ -960,20 +960,32 @@ async function restoreContract(contract) {
                 )}
               </>
             )}
+{page === 'clients' && (
+  <>
+    <button className="add-button" onClick={addClient}>
+      <Plus size={19} /> Nuovo cliente
+    </button>
 
-            {page === 'clients' && (
-              <>
-                <button className="add-button" onClick={addClient}>
-                  <Plus size={19} /> Nuovo cliente
-                </button>
-                {clients.map(c => (
-                  <div className="installation-card" key={c.id}>
-                    <strong>{c.name}</strong>
-                  </div>
-                ))}
-                {clients.length === 0 && <p>Nessun cliente inserito.</p>}
-              </>
-            )}
+    {clients.map(c => (
+      <div className="installation-card" key={c.id}>
+        <strong>{c.name}</strong>
+
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => deleteClient(c)}
+            className="add-button"
+            style={{ marginTop: 10, background: '#dc2626' }}
+          >
+            <Trash2 size={16} /> Sposta nel Cestino
+          </button>
+        )}
+      </div>
+    ))}
+
+    {clients.length === 0 && <p>Nessun cliente inserito.</p>}
+  </>
+)}
 
             {page === 'providers' && (
               <>
