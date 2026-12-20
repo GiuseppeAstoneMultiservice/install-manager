@@ -347,6 +347,32 @@ setTrashInstallations(trashInstallationResult.data || []);
     await loadData();
     alert('Cliente inserito!');
   }
+  async function restoreClient(client) {
+  if (!isAdmin) return;
+
+  const confirmed = window.confirm(
+    `Vuoi ripristinare il cliente ${client.name}?`
+  );
+
+  if (!confirmed) return;
+
+  setSaving(true);
+
+  const { error } = await supabase
+    .from('clients')
+    .update({ deleted_at: null })
+    .eq('id', client.id);
+
+  setSaving(false);
+
+  if (error) {
+    alert('Errore durante il ripristino: ' + error.message);
+    return;
+  }
+
+  await loadData();
+  alert('Cliente ripristinato!');
+}
 
   async function addProvider() {
     const name = prompt('Nome del provider:');
