@@ -116,17 +116,18 @@ export default function App() {
     ? selectedOfferTariff
     : automaticContractTariff;
 
-  const menu = [
-    { id: 'installations', title: 'Installazioni', icon: ClipboardList, color: '#2563eb' },
-    { id: 'clients', title: 'Clienti', icon: Users, color: '#0891b2' },
-    { id: 'providers', title: 'Provider', icon: Building2, color: '#7c3aed' },
-    { id: 'contracts', title: 'Contratti', icon: FileText, color: '#0d9488' },
-    ...(isAdmin ? [
-      { id: 'finances', title: 'Incassi', icon: Wallet, color: '#059669' },
-      { id: 'statistics', title: 'Statistiche', icon: BarChart3, color: '#d97706' }
-    ] : []),
-    { id: 'settings', title: 'Impostazioni', icon: Settings, color: '#64748b' }
-  ];
+const menu = [
+  { id: 'installations', title: 'Installazioni', icon: ClipboardList, color: '#2563eb' },
+  { id: 'clients', title: 'Clienti', icon: Users, color: '#0891b2' },
+  { id: 'providers', title: 'Provider', icon: Building2, color: '#7c3aed' },
+  { id: 'contracts', title: 'Contratti', icon: FileText, color: '#0d9488' },
+  ...(isAdmin ? [
+    { id: 'finances', title: 'Incassi', icon: Wallet, color: '#059669' },
+    { id: 'statistics', title: 'Statistiche', icon: BarChart3, color: '#d97706' },
+    { id: 'trash', title: 'Cestino', icon: Trash2, color: '#64748b' }
+  ] : []),
+  { id: 'settings', title: 'Impostazioni', icon: Settings, color: '#64748b' }
+];
 
   const current = menu.find(item => item.id === page);
 
