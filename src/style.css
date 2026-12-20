@@ -1,0 +1,307 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #f3f5f9;
+  color: #172033;
+}
+
+button, input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.app {
+  min-height: 100vh;
+}
+
+.header {
+  background: #111827;
+  color: white;
+  padding: 22px 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  font-size: 19px;
+  font-weight: 850;
+  letter-spacing: 1.2px;
+}
+
+.subtitle {
+  margin-top: 5px;
+  color: #aeb9ca;
+  font-size: 12px;
+}
+
+.avatar {
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #2563eb;
+  color: white;
+  font-weight: 800;
+}
+
+.main {
+  width: min(100% - 32px, 1000px);
+  margin: 34px auto;
+}
+
+.welcome {
+  padding: 27px 30px;
+  background: white;
+  border-radius: 20px;
+  border: 1px solid #e6eaf0;
+  margin-bottom: 30px;
+}
+
+.eyebrow, .summary-label {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+h1 {
+  font-size: 30px;
+  margin: 10px 0 7px;
+  letter-spacing: -0.8px;
+}
+
+.welcome p {
+  margin: 0;
+  color: #64748b;
+}
+
+.section-title {
+  font-size: 17px;
+  font-weight: 800;
+  margin-bottom: 15px;
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.menu-card {
+  position: relative;
+  min-height: 145px;
+  border: 1px solid #e4e9f1;
+  background: white;
+  border-radius: 17px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 13px;
+  text-align: left;
+  transition: transform .15s, box-shadow .15s;
+}
+
+.menu-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px #17203312;
+}
+
+.menu-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+}
+
+.menu-label {
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.menu-arrow {
+  position: absolute;
+  right: 19px;
+  bottom: 17px;
+  color: #94a3b8;
+  font-size: 25px;
+}
+
+.summary {
+  margin-top: 24px;
+  padding: 22px;
+  border-radius: 17px;
+  background: white;
+  border: 1px solid #e4e9f1;
+}
+
+.summary-number {
+  font-size: 34px;
+  font-weight: 850;
+  margin-top: 8px;
+}
+
+.summary-text {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.back-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+  font-weight: 700;
+  padding: 10px 0;
+  margin-bottom: 15px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+  margin: 22px 0;
+}
+
+.search-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: white;
+  border: 1px solid #e1e6ee;
+  border-radius: 11px;
+  padding: 0 13px;
+  color: #64748b;
+}
+
+.search-box input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  padding: 13px 0;
+  background: transparent;
+}
+
+.add-button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: #2563eb;
+  color: white;
+  padding: 0 17px;
+  border-radius: 11px;
+  font-weight: 750;
+}
+
+.empty, .notice {
+  background: white;
+  border: 1px solid #e4e9f1;
+  border-radius: 17px;
+  padding: 45px 20px;
+  text-align: center;
+  color: #64748b;
+}
+
+.empty h3, .notice h3 {
+  color: #172033;
+  margin-bottom: 7px;
+}
+
+.empty p, .notice p {
+  font-size: 14px;
+  margin: 0;
+}
+
+.installation-card {
+  padding: 19px;
+  background: white;
+  border: 1px solid #e4e9f1;
+  border-radius: 15px;
+  margin-bottom: 12px;
+}
+
+.installation-card strong {
+  font-size: 16px;
+}
+
+.installation-card p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #64748b;
+  font-size: 13px;
+  margin: 10px 0;
+}
+
+.status {
+  display: inline-block;
+  background: #eff6ff;
+  color: #1d4ed8;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+footer {
+  padding: 25px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+@media (min-width: 700px) {
+  .menu-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .header {
+    padding: 18px 20px;
+  }
+
+  .main {
+    margin-top: 22px;
+  }
+
+  .welcome {
+    padding: 23px;
+  }
+
+  h1 {
+    font-size: 26px;
+  }
+
+  .menu-card {
+    min-height: 130px;
+    padding: 15px;
+  }
+
+  .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .search-box {
+    flex-basis: 100%;
+  }
+
+  .add-button {
+    min-height: 43px;
+  }
+}
