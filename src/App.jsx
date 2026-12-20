@@ -524,34 +524,35 @@ export default function App() {
   }
 
   async function deleteContract(contract) {
-    if (!isAdmin) return;
+  if (!isAdmin) return;
 
-    const confirmed = window.confirm(
-      `Vuoi davvero eliminare il contratto di ${contract.first_name} ${contract.last_name}?\n\nL'operazione eliminerà anche il compenso associato e non potrà essere annullata.`
-    );
+  const confirmed = window.confirm(
+    `Vuoi spostare nel Cestino il contratto di ${contract.first_name} ${contract.last_name}?\n\nIl compenso storico verrà conservato e non sarà più conteggiato negli incassi attivi. Potrai ripristinare il contratto dal Cestino.`
+  );
 
-    if (!confirmed) return;
+  if (!confirmed) return;
 
-    setSaving(true);
+  setSaving(true);
 
-    const { error } = await supabase
-      .from('contracts')
-      .delete()
-      .eq('id', contract.id);
+  const { error } = await supabase
+    .from('contracts')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', contract.id);
 
-    setSaving(false);
+  setSaving(false);
 
-    if (error) {
-      alert('Errore durante l’eliminazione: ' + error.message);
-      return;
-    }
+  if (error) {
+    alert('Errore durante lo spostamento nel Cestino: ' + error.message);
+    return;
+  }
 
-    if (editingContractId === contract.id) {
-      resetContractForm();
-    }
+  if (editingContractId === contract.id) {
+    resetContractForm();
+  }
 
-    await loadData();
-    alert('Contratto eliminato correttamente.');
+  await loadData();
+  alert('Contratto spostato nel Cestino. Il compenso storico è stato conservato.');
+}
   }
 
   function getContractStatus(date) {
