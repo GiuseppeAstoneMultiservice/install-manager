@@ -4,7 +4,7 @@ import {
   ClipboardList, Users, Building2, Wallet,
   BarChart3, Settings, Plus, Search,
   ArrowLeft, MapPin, LogOut, LoaderCircle,
-  FileText, CalendarClock
+  FileText, CalendarClock, X
 } from 'lucide-react';
 import { supabase } from './supabase';
 
@@ -16,13 +16,22 @@ export default function App() {
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [page, setPage] = useState('home');
+
   const [installations, setInstallations] = useState([]);
   const [clients, setClients] = useState([]);
   const [providers, setProviders] = useState([]);
   const [contracts, setContracts] = useState([]);
+
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  // Campi del nuovo contratto
+  const [showContractForm, setShowContractForm] = useState(false);
+  const [contractProvider, setContractProvider] = useState('');
+  const [contractCompensation, setContractCompensation] = useState('');
+  const [contractDetails, setContractDetails] = useState('');
+  const [contractExpiration, setContractExpiration] = useState('');
 
   const isAdmin = profile?.role === 'admin';
 
@@ -129,8 +138,6 @@ export default function App() {
     setClients(clientResult.data || []);
     setProviders(providerResult.data || []);
 
-    // L'amministratore legge la tabella completa.
-    // Il dipendente legge esclusivamente la vista senza compensi.
     const contractResult = profileData.role === 'admin'
       ? await supabase
           .from('contracts')
@@ -247,7 +254,7 @@ export default function App() {
     );
 
     if (!provider) {
-      alert('Provider non trovato. Inseriscilo prima nella sezione Provider.');
+      alert('Provider non trovato.');
       return;
     }
 
@@ -280,52 +287,26 @@ export default function App() {
     alert('Installazione salvata correttamente!');
   }
 
-  async function addContract() {
+  function resetContractForm() {
+    setContractProvider('');
+    setContractCompensation('');
+    setContractDetails('');
+    setContractExpiration('');
+    setShowContractForm(false);
+  }
+
+  async function addContract(e) {
+    e.preventDefault();
+
     if (!isAdmin) return;
 
-    if (providers.length === 0) {
-      alert('Non ci sono provider disponibili.');
-      return;
-    }
-
-    const providerName = prompt(
-      'Seleziona il provider scrivendo il nome:\n' +
-      providers.map(p => p.name).join('\n')
-    );
-
-    if (!providerName) return;
-
-    const provider = providers.find(
-      p => p.name.toLowerCase() === providerName.trim().toLowerCase()
-    );
-
-    if (!provider) {
-      alert('Provider non trovato.');
-      return;
-    }
-
-    const compensationInput = prompt('Compenso fisso in euro:');
-    if (compensationInput === null) return;
-
     const compensation = Number(
-      compensationInput.replace(',', '.')
+      contractCompensation.replace(',', '.')
     );
 
-    if (!Number.isFinite(compensation) || compensation < 0) {
-      alert('Inserisci un importo valido.');
-      return;
-    }
-
-    const details = prompt('Dati e informazioni del contratto:') || '';
-
-    const expirationDate = prompt(
-      'Data di scadenza (AAAA-MM-GG):'
-    );
-
-    if (!expirationDate) return;
-
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(expirationDate)) {
-      alert('Inserisci la data nel formato AAAA-MM-GG.');
+    if (!contractProvider || !contractExpiration ||
+        !Number.isFinite(compensation) || compensation < 0) {
+      alert('Controlla i campi obbligatori.');
       return;
     }
 
@@ -334,10 +315,10 @@ export default function App() {
     const { error } = await supabase
       .from('contracts')
       .insert({
-        provider_id: provider.id,
+        provider_id: contractProvider,
         compensation,
-        details,
-        expiration_date: expirationDate
+        details: contractDetails.trim(),
+        expiration_date: contractExpiration
       });
 
     setSaving(false);
@@ -347,6 +328,7 @@ export default function App() {
       return;
     }
 
+    resetContractForm();
     await loadData();
     alert('Contratto inserito correttamente!');
   }
@@ -361,18 +343,17 @@ export default function App() {
     );
 
     if (days < 0) {
-      return { label: 'Scaduto', color: '#dc2626', days };
+      return { label: 'Scaduto', color: '#dc2626' };
     }
 
     if (days <= 30) {
       return {
         label: days === 0 ? 'Scade oggi' : `In scadenza · ${days} giorni`,
-        color: '#d97706',
-        days
+        color: '#d97706'
       };
     }
 
-    return { label: 'Attivo', color: '#059669', days };
+    return { label: 'Attivo', color: '#059669' };
   }
 
   function formatDate(date) {
@@ -570,15 +551,104 @@ export default function App() {
 
             {page === 'contracts' && (
               <>
-                {isAdmin && (
+                {isAdmin && !showContractForm && (
                   <button
                     className="add-button"
-                    onClick={addContract}
-                    disabled={saving}
+                    onClick={() => setShowContractForm(true)}
                   >
-                    <Plus size={19} />
-                    {saving ? 'Salvataggio...' : 'Nuovo contratto'}
+                    <Plus size={19} /> Nuovo contratto
                   </button>
+                )}
+
+                {isAdmin && showContractForm && (
+                  <form
+                    onSubmit={addContract}
+                    className="installation-card"
+                    style={{ marginTop: 16 }}
+                  >
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: 16
+                    }}>
+                      <h3 style={{ margin: 0 }}>Nuovo contratto</h3>
+                      <button
+                        type="button"
+                        onClick={resetContractForm}
+                        style={closeButtonStyle}
+                      >
+                        <X size={21} />
+                      </button>
+                    </div>
+
+                    <label style={labelStyle}>Provider *</label>
+                    <select
+                      style={inputStyle}
+                      value={contractProvider}
+                      onChange={e => setContractProvider(e.target.value)}
+                      required
+                    >
+                      <option value="">Seleziona un provider</option>
+                      {providers.map(p => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+
+                    <label style={labelStyle}>Compenso fisso (€) *</label>
+                    <input
+                      style={inputStyle}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="Es. 150,00"
+                      value={contractCompensation}
+                      onChange={e => setContractCompensation(e.target.value)}
+                      required
+                    />
+
+                    <label style={labelStyle}>Dati del contratto</label>
+                    <textarea
+                      style={{ ...inputStyle, minHeight: 100, resize: 'vertical' }}
+                      placeholder="Inserisci informazioni e dettagli..."
+                      value={contractDetails}
+                      onChange={e => setContractDetails(e.target.value)}
+                    />
+
+                    <label style={labelStyle}>Data di scadenza *</label>
+                    <input
+                      style={inputStyle}
+                      type="date"
+                      value={contractExpiration}
+                      onChange={e => setContractExpiration(e.target.value)}
+                      required
+                    />
+
+                    <div style={{
+                      display: 'flex',
+                      gap: 10,
+                      marginTop: 20
+                    }}>
+                      <button
+                        type="button"
+                        className="back-button"
+                        onClick={resetContractForm}
+                        style={{ flex: 1, justifyContent: 'center' }}
+                      >
+                        Annulla
+                      </button>
+                      <button
+                        type="submit"
+                        className="add-button"
+                        disabled={saving}
+                        style={{ flex: 1, justifyContent: 'center' }}
+                      >
+                        {saving ? 'Salvataggio...' : 'Salva contratto'}
+                      </button>
+                    </div>
+                  </form>
                 )}
 
                 {contracts.length === 0 ? (
@@ -610,27 +680,23 @@ export default function App() {
                           </p>
                         )}
 
-                        {contract.details && (
-                          <p>{contract.details}</p>
-                        )}
+                        {contract.details && <p>{contract.details}</p>}
 
                         <p>
                           <CalendarClock size={16} />
                           Scadenza: {formatDate(contract.expiration_date)}
                         </p>
 
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            marginTop: 8,
-                            padding: '6px 10px',
-                            borderRadius: 20,
-                            background: `${status.color}18`,
-                            color: status.color,
-                            fontWeight: 700,
-                            fontSize: 13
-                          }}
-                        >
+                        <span style={{
+                          display: 'inline-block',
+                          marginTop: 8,
+                          padding: '6px 10px',
+                          borderRadius: 20,
+                          background: `${status.color}18`,
+                          color: status.color,
+                          fontWeight: 700,
+                          fontSize: 13
+                        }}>
                           {status.label}
                         </span>
                       </div>
@@ -718,7 +784,8 @@ const inputStyle = {
   border: '1px solid #cbd5e1',
   borderRadius: 9,
   boxSizing: 'border-box',
-  fontSize: 16
+  fontSize: 16,
+  background: 'white'
 };
 
 const primaryButtonStyle = {
@@ -739,4 +806,11 @@ const logoutStyle = {
   background: 'transparent',
   cursor: 'pointer',
   padding: 8
+};
+
+const closeButtonStyle = {
+  border: 0,
+  background: 'transparent',
+  cursor: 'pointer',
+  padding: 5
 };
