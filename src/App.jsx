@@ -220,16 +220,16 @@ export default function App() {
     setInstallations(installationResult.data || []);
     setClients(clientResult.data || []);
     setProviders(providerResult.data || []);
-
-    const contractResult = profileData.role === 'admin'
-      ? await supabase
-          .from('contracts')
-          .select('id, provider_id, first_name, last_name, contract_type, start_date, duration_months, expiration_date, created_at')
-          .order('created_at', { ascending: false })
-      : await supabase
-          .from('contracts_public')
-          .select('id, provider_id, first_name, last_name, contract_type, start_date, duration_months, expiration_date, created_at')
-          .order('created_at', { ascending: false });
+const contractResult = profileData.role === 'admin'
+  ? await supabase
+      .from('contracts')
+      .select('id, provider_id, first_name, last_name, contract_type, start_date, duration_months, expiration_date, created_at')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+  : await supabase
+      .from('contracts_public')
+      .select('id, provider_id, first_name, last_name, contract_type, start_date, duration_months, expiration_date, created_at')
+      .order('created_at', { ascending: false });
 
     if (contractResult.error) {
       setError('Errore contratti: ' + contractResult.error.message);
