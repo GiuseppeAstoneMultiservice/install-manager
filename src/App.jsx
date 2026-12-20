@@ -260,6 +260,17 @@ if (trashContractResult.error) {
 }
 
 setTrashContracts(trashContractResult.data || []);
+      const trashClientResult = await supabase
+  .from('clients')
+  .select('id, name, deleted_at')
+  .not('deleted_at', 'is', null);
+
+if (trashClientResult.error) {
+  setError('Errore caricamento clienti nel Cestino: ' + trashClientResult.error.message);
+  return;
+}
+
+setTrashClients(trashClientResult.data || []);
       const [tariffResult, compensationResult] = await Promise.all([
         supabase
           .from('provider_tariffs')
