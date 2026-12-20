@@ -1299,10 +1299,38 @@ async function restoreContract(contract) {
   )}
 </div>
 
-    <div className="installation-card">
-      <h3>Installazioni</h3>
-      <p>{trashInstallations.length} elementi eliminati</p>
-    </div>
+   <div className="installation-card">
+  <h3>Installazioni ({trashInstallations.length})</h3>
+
+  {trashInstallations.length === 0 ? (
+    <p>Nessuna installazione nel Cestino.</p>
+  ) : (
+    trashInstallations.map(installation => (
+      <div key={installation.id} style={{
+        padding: 12,
+        borderBottom: '1px solid #e2e8f0'
+      }}>
+        <strong>{installation.address || 'Indirizzo non specificato'}</strong>
+
+        <p>
+          Cliente: {installation.clients?.name || 'Non specificato'}
+        </p>
+
+        <p>
+          Data: {installation.installation_date || 'Non specificata'}
+        </p>
+
+        <button
+          type="button"
+          onClick={() => restoreInstallation(installation)}
+          className="add-button"
+        >
+          Ripristina
+        </button>
+      </div>
+    ))
+  )}
+</div>
 
     <div className="installation-card">
       <h3>Guasti</h3>
