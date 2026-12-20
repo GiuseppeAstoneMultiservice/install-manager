@@ -504,7 +504,57 @@ async function deleteClient(client) {
   if (error) {
     alert('Errore durante il ripristino: ' + error.message);
     return;
+  }async function deleteInstallation(installation) {
+  if (!isAdmin) return;
+
+  const confirmed = window.confirm(
+    `Vuoi spostare nel Cestino l'installazione in ${installation.address || 'indirizzo non specificato'}?`
+  );
+
+  if (!confirmed) return;
+
+  setSaving(true);
+
+  const { error } = await supabase
+    .from('installations')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', installation.id);
+
+  setSaving(false);
+
+  if (error) {
+    alert('Errore durante lo spostamento nel Cestino: ' + error.message);
+    return;
   }
+
+  await loadData();
+  alert('Installazione spostata nel Cestino.');
+}async function deleteInstallation(installation) {
+  if (!isAdmin) return;
+
+  const confirmed = window.confirm(
+    `Vuoi spostare nel Cestino l'installazione in ${installation.address || 'indirizzo non specificato'}?`
+  );
+
+  if (!confirmed) return;
+
+  setSaving(true);
+
+  const { error } = await supabase
+    .from('installations')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', installation.id);
+
+  setSaving(false);
+
+  if (error) {
+    alert('Errore durante lo spostamento nel Cestino: ' + error.message);
+    return;
+  }
+
+  await loadData();
+  alert('Installazione spostata nel Cestino.');
+}
 
   await loadData();
   alert('Installazione ripristinata!');
