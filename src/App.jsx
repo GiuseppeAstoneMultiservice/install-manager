@@ -271,6 +271,17 @@ if (trashClientResult.error) {
 }
 
 setTrashClients(trashClientResult.data || []);
+      const trashInstallationResult = await supabase
+  .from('installations')
+  .select('id, installation_date, address, status, notes, deleted_at, clients(name), providers(name)')
+  .not('deleted_at', 'is', null);
+
+if (trashInstallationResult.error) {
+  setError('Errore caricamento installazioni nel Cestino: ' + trashInstallationResult.error.message);
+  return;
+}
+
+setTrashInstallations(trashInstallationResult.data || []);
       const [tariffResult, compensationResult] = await Promise.all([
         supabase
           .from('provider_tariffs')
