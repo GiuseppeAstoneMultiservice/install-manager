@@ -15,7 +15,20 @@ function formatMoney(value) {
     currency: 'EUR'
   });
 }
+function getCreationYearMonth(date) {
+  if (!date) return '';
 
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Rome',
+    year: 'numeric',
+    month: '2-digit'
+  }).formatToParts(new Date(date));
+
+  const year = parts.find(p => p.type === 'year')?.value;
+  const month = parts.find(p => p.type === 'month')?.value;
+
+  return `${year}-${month}`;
+}
 export default function App() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
