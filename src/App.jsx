@@ -48,6 +48,9 @@ export default function App() {
   const [contractDuration, setContractDuration] = useState('');
   const [openProvider, setOpenProvider] = useState(null);
 
+  // Apertura dettagli provider nella sezione Incassi
+  const [openFinanceProvider, setOpenFinanceProvider] = useState(null);
+
   const isAdmin = profile?.role === 'admin';
 
   const selectedContractProvider = providers.find(
@@ -963,13 +966,204 @@ export default function App() {
               </>
             )}
 
-            {page === 'finances' && isAdmin && (
-              <div className="notice">
-                <Wallet size={35} />
-                <h3>Area economica</h3>
-                <p>La gestione degli incassi verrà sviluppata nel prossimo passaggio.</p>
-              </div>
-            )}
+            {page === 'finances' && isAdmin && (() => {
+              const totalCompensation = contractCompensations.reduce(
+                (total, item) => total + Number(item.amount || 0),
+                0
+              );
+
+              const compensatedContracts = contracts.filter(contract =>
+                contractCompensations.some(
+                  item => item.contract_id === contract.id
+                )
+              ).length;
+
+              const providerGroups = [
+                ...providers.map(provider => ({
+                  id: provider.id,
+                  name: provider.name,
+                  items: contracts.filter(
+                    contract => contract.provider_id === provider.id
+                  )
+                })),
+                {
+                  id: 'unassigned',
+                  name: 'Provider non assegnato',
+                  items: contracts.filter(contract => !contract.provider_id)
+                }
+              ].filter(group => group.items.length > 0);
+
+              return (
+                <div>
+                  <section style={{
+                    background: '#ecfdf5',
+                    border: '1px solid #a7f3d0',
+                    borderRadius: 14,
+                    padding: 20,
+                    marginBottom: 20
+                  }}>
+                    <div style={{
+                      color: '#047857',
+                      fontWeight: 700,
+                      fontSize: 13
+                    }}>
+                      TOTALE COMPENSI CONTRATTI
+                    </div>
+
+                    <div style={{
+                      fontSize: 30,
+                      fontWeight: 800,
+                      color: '#065f46',
+                      marginTop: 8
+                    }}>
+                      {formatMoney(totalCompensation)}
+                    </div>
+
+                    <div style={{
+                      display: 'flex',
+                      gap: 20,
+                      flexWrap: 'wrap',
+                      marginTop: 14,
+                      color: '#334155',
+                      fontSize: 14
+                    }}>
+                      <span>
+                        <strong>{contracts.length}</strong> contratti inseriti
+                      </span>
+
+                      <span>
+                        <strong>{compensatedContracts}</strong> con compenso
+                      </span>
+                    </div>
+                  </section>
+
+                  <h3 style={{ marginBottom: 14 }}>
+                    Incassi suddivisi per provider
+                  </h3>
+
+                  {providerGroups.length === 0 ? (
+                    <div className="empty">
+                      <Wallet size={42} />
+                      <h3>Nessun contratto presente</h3>
+                      <p>Quando inserirai i contratti, vedrai qui i relativi incassi.</p>
+                    </div>
+                  ) : (
+                    providerGroups.map(group => {
+                      const groupTotal = group.items.reduce((total, contract) => {
+                        const compensation = contractCompensations.find(
+                          item => item.contract_id === contract.id
+                        );
+
+                        return total + Number(compensation?.amount || 0);
+                      }, 0);
+
+                      const groupCompensated = group.items.filter(contract =>
+                        contractCompensations.some(
+                          item => item.contract_id === contract.id
+                        )
+                      ).length;
+
+                      const isOpen = openFinanceProvider === group.id;
+
+                      return (
+                        <section key={group.id} style={{ marginBottom: 14 }}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenFinanceProvider(isOpen ? null : group.id)
+                            }
+                            style={{
+                              width: '100%',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: 16,
+                              border: '1px solid #cbd5e1',
+                              borderRadius: 12,
+                              background: isOpen ? '#ecfdf5' : 'white',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                              color: '#1e293b'
+                            }}
+                          >
+                            <span>
+                              <strong style={{ fontSize: 16 }}>
+                                {group.name}
+                              </strong>
+
+                              <span style={{
+                                display: 'block',
+                                fontSize: 12,
+                                color: '#64748b',
+                                marginTop: 5
+                              }}>
+                                {group.items.length} contratti · {groupCompensated} con compenso
+                              </span>
+                            </span>
+
+                            <span style={{ textAlign: 'right' }}>
+                              <strong style={{
+                                display: 'block',
+                                fontSize: 17,
+                                color: '#059669'
+                              }}>
+                                {formatMoney(groupTotal)}
+                              </strong>
+
+                              {isOpen
+                                ? <ChevronDown size={20} />
+                                : <ChevronRight size={20} />
+                              }
+                            </span>
+                          </button>
+
+                          {isOpen && (
+                            <div style={{ paddingTop: 8 }}>
+                              {group.items.map(contract => {
+                                const compensation = contractCompensations.find(
+                                  item => item.contract_id === contract.id
+                                );
+
+                                return (
+                                  <div
+                                    key={contract.id}
+                                    className="installation-card"
+                                  >
+                                    <strong>
+                                      {contract.first_name} {contract.last_name}
+                                    </strong>
+
+                                    <p>
+                                      <FileText size={15} />
+                                      Tipo: {contract.contract_type}
+                                    </p>
+
+                                    <p>
+                                      <CalendarClock size={15} />
+                                      Decorrenza: {formatDate(contract.start_date)}
+                                    </p>
+
+                                    <p>
+                                      <Wallet size={15} />
+                                      Compenso:{' '}
+                                      <strong style={{ color: '#059669' }}>
+                                        {compensation
+                                          ? formatMoney(compensation.amount)
+                                          : 'Non configurato'}
+                                      </strong>
+                                    </p>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </section>
+                      );
+                    })
+                  )}
+                </div>
+              );
+            })()}
 
             {page === 'statistics' && isAdmin && (
               <div className="notice">
