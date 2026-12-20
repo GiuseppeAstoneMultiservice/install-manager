@@ -249,6 +249,17 @@ const contractResult = profileData.role === 'admin'
     setContracts(contractResult.data || []);
 
     if (profileData.role === 'admin') {
+      const trashContractResult = await supabase
+  .from('contracts')
+  .select('id, provider_id, first_name, last_name, contract_type, start_date, duration_months, expiration_date, created_at, deleted_at')
+  .not('deleted_at', 'is', null);
+
+if (trashContractResult.error) {
+  setError('Errore caricamento contratti nel Cestino: ' + trashContractResult.error.message);
+  return;
+}
+
+setTrashContracts(trashContractResult.data || []);
       const [tariffResult, compensationResult] = await Promise.all([
         supabase
           .from('provider_tariffs')
