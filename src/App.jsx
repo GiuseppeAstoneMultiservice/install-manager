@@ -458,6 +458,32 @@ setTrashInstallations(trashInstallationResult.data || []);
     await loadData();
     alert('Installazione salvata correttamente!');
   }
+  async function restoreInstallation(installation) {
+  if (!isAdmin) return;
+
+  const confirmed = window.confirm(
+    `Vuoi ripristinare l'installazione in ${installation.address || 'indirizzo non specificato'}?`
+  );
+
+  if (!confirmed) return;
+
+  setSaving(true);
+
+  const { error } = await supabase
+    .from('installations')
+    .update({ deleted_at: null })
+    .eq('id', installation.id);
+
+  setSaving(false);
+
+  if (error) {
+    alert('Errore durante il ripristino: ' + error.message);
+    return;
+  }
+
+  await loadData();
+  alert('Installazione ripristinata!');
+}
 
   function resetContractForm() {
     setContractFirstName('');
