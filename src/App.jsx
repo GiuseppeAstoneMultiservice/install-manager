@@ -3,7 +3,8 @@ import React, { useEffect, useState } from 'react';
 import {
   ClipboardList, Users, Building2, Wallet,
   BarChart3, Settings, Plus, Search,
-  ArrowLeft, MapPin, LogOut, LoaderCircle
+  ArrowLeft, MapPin, LogOut, LoaderCircle,
+  FileText, CalendarClock
 } from 'lucide-react';
 import { supabase } from './supabase';
 
@@ -18,6 +19,7 @@ export default function App() {
   const [installations, setInstallations] = useState([]);
   const [clients, setClients] = useState([]);
   const [providers, setProviders] = useState([]);
+  const [contracts, setContracts] = useState([]);
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -28,6 +30,7 @@ export default function App() {
     { id: 'installations', title: 'Installazioni', icon: ClipboardList, color: '#2563eb' },
     { id: 'clients', title: 'Clienti', icon: Users, color: '#0891b2' },
     { id: 'providers', title: 'Provider', icon: Building2, color: '#7c3aed' },
+    { id: 'contracts', title: 'Contratti', icon: FileText, color: '#0d9488' },
     ...(isAdmin ? [
       { id: 'finances', title: 'Incassi', icon: Wallet, color: '#059669' },
       { id: 'statistics', title: 'Statistiche', icon: BarChart3, color: '#d97706' }
@@ -45,9 +48,7 @@ export default function App() {
 
       if (!mounted) return;
 
-      if (error) {
-        setLoginError(error.message);
-      }
+      if (error) setLoginError(error.message);
 
       setUser(data.session?.user ?? null);
       setLoading(false);
@@ -74,6 +75,9 @@ export default function App() {
     if (!user) {
       setProfile(null);
       setInstallations([]);
+      setClients([]);
+      setProviders([]);
+      setContracts([]);
       return;
     }
 
@@ -124,6 +128,34 @@ export default function App() {
     setInstallations(installationResult.data || []);
     setClients(clientResult.data || []);
     setProviders(providerResult.data || []);
+
+    // L'amministratore legge la tabella completa.
+    // Il dipendente legge esclusivamente la vista senza compensi.
+    const contractResult = profileData.role === 'admin'
+      ? await supabase
+          .from('contracts')
+          .select('id, provider_id, compensation, details, expiration_date, created_at')
+          .order('expiration_date')
+      : await supabase
+          .from('contracts_public')
+          .select('id, provider_id, provider_name, details, expiration_date, created_at')
+          .order('expiration_date');
+
+    if (contractResult.error) {
+      setError('Errore contratti: ' + contractResult.error.message);
+      return;
+    }
+
+    const providerMap = new Map(
+      (providerResult.data || []).map(p => [p.id, p.name])
+    );
+
+    const normalizedContracts = (contractResult.data || []).map(c => ({
+      ...c,
+      provider_name: c.provider_name || providerMap.get(c.provider_id) || 'Provider'
+    }));
+
+    setContracts(normalizedContracts);
   }
 
   async function login(e) {
@@ -136,9 +168,7 @@ export default function App() {
       password
     });
 
-    if (error) {
-      setLoginError(error.message);
-    }
+    if (error) setLoginError(error.message);
 
     setLoading(false);
   }
@@ -248,6 +278,106 @@ export default function App() {
 
     await loadData();
     alert('Installazione salvata correttamente!');
+  }
+
+  async function addContract() {
+    if (!isAdmin) return;
+
+    if (providers.length === 0) {
+      alert('Non ci sono provider disponibili.');
+      return;
+    }
+
+    const providerName = prompt(
+      'Seleziona il provider scrivendo il nome:\n' +
+      providers.map(p => p.name).join('\n')
+    );
+
+    if (!providerName) return;
+
+    const provider = providers.find(
+      p => p.name.toLowerCase() === providerName.trim().toLowerCase()
+    );
+
+    if (!provider) {
+      alert('Provider non trovato.');
+      return;
+    }
+
+    const compensationInput = prompt('Compenso fisso in euro:');
+    if (compensationInput === null) return;
+
+    const compensation = Number(
+      compensationInput.replace(',', '.')
+    );
+
+    if (!Number.isFinite(compensation) || compensation < 0) {
+      alert('Inserisci un importo valido.');
+      return;
+    }
+
+    const details = prompt('Dati e informazioni del contratto:') || '';
+
+    const expirationDate = prompt(
+      'Data di scadenza (AAAA-MM-GG):'
+    );
+
+    if (!expirationDate) return;
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(expirationDate)) {
+      alert('Inserisci la data nel formato AAAA-MM-GG.');
+      return;
+    }
+
+    setSaving(true);
+
+    const { error } = await supabase
+      .from('contracts')
+      .insert({
+        provider_id: provider.id,
+        compensation,
+        details,
+        expiration_date: expirationDate
+      });
+
+    setSaving(false);
+
+    if (error) {
+      alert('Errore nel salvataggio: ' + error.message);
+      return;
+    }
+
+    await loadData();
+    alert('Contratto inserito correttamente!');
+  }
+
+  function getContractStatus(date) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const expiration = new Date(date + 'T00:00:00');
+    const days = Math.ceil(
+      (expiration.getTime() - today.getTime()) / 86400000
+    );
+
+    if (days < 0) {
+      return { label: 'Scaduto', color: '#dc2626', days };
+    }
+
+    if (days <= 30) {
+      return {
+        label: days === 0 ? 'Scade oggi' : `In scadenza · ${days} giorni`,
+        color: '#d97706',
+        days
+      };
+    }
+
+    return { label: 'Attivo', color: '#059669', days };
+  }
+
+  function formatDate(date) {
+    if (!date) return 'Non indicata';
+    return new Date(date + 'T00:00:00').toLocaleDateString('it-IT');
   }
 
   if (loading) {
@@ -435,6 +565,78 @@ export default function App() {
                   </div>
                 ))}
                 {providers.length === 0 && <p>Nessun provider inserito.</p>}
+              </>
+            )}
+
+            {page === 'contracts' && (
+              <>
+                {isAdmin && (
+                  <button
+                    className="add-button"
+                    onClick={addContract}
+                    disabled={saving}
+                  >
+                    <Plus size={19} />
+                    {saving ? 'Salvataggio...' : 'Nuovo contratto'}
+                  </button>
+                )}
+
+                {contracts.length === 0 ? (
+                  <div className="empty">
+                    <FileText size={42} />
+                    <h3>Nessun contratto inserito</h3>
+                    {isAdmin
+                      ? <p>Premi “Nuovo contratto” per iniziare.</p>
+                      : <p>Non ci sono contratti da visualizzare.</p>
+                    }
+                  </div>
+                ) : (
+                  contracts.map(contract => {
+                    const status = getContractStatus(contract.expiration_date);
+
+                    return (
+                      <div className="installation-card" key={contract.id}>
+                        <strong>
+                          <Building2 size={17} /> {contract.provider_name}
+                        </strong>
+
+                        {isAdmin && (
+                          <p>
+                            <Wallet size={16} />
+                            Compenso: € {Number(contract.compensation).toLocaleString('it-IT', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2
+                            })}
+                          </p>
+                        )}
+
+                        {contract.details && (
+                          <p>{contract.details}</p>
+                        )}
+
+                        <p>
+                          <CalendarClock size={16} />
+                          Scadenza: {formatDate(contract.expiration_date)}
+                        </p>
+
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            marginTop: 8,
+                            padding: '6px 10px',
+                            borderRadius: 20,
+                            background: `${status.color}18`,
+                            color: status.color,
+                            fontWeight: 700,
+                            fontSize: 13
+                          }}
+                        >
+                          {status.label}
+                        </span>
+                      </div>
+                    );
+                  })
+                )}
               </>
             )}
 
