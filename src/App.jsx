@@ -1273,9 +1273,31 @@ async function restoreContract(contract) {
 </div>
 
     <div className="installation-card">
-      <h3>Clienti</h3>
-      <p>{trashClients.length} elementi eliminati</p>
-    </div>
+  <h3>Clienti ({trashClients.length})</h3>
+
+  {trashClients.length === 0 ? (
+    <p>Nessun cliente nel Cestino.</p>
+  ) : (
+    trashClients.map(client => (
+      <div key={client.id} style={{
+        padding: 12,
+        borderBottom: '1px solid #e2e8f0'
+      }}>
+        <strong>{client.name}</strong>
+
+        <br />
+
+        <button
+          type="button"
+          onClick={() => restoreClient(client)}
+          className="add-button"
+        >
+          Ripristina
+        </button>
+      </div>
+    ))
+  )}
+</div>
 
     <div className="installation-card">
       <h3>Installazioni</h3>
