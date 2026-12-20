@@ -181,30 +181,34 @@ const menu = [
     loadData();
   }, [user]);
 
-  async function loadData() {
-    setError('');
-
-    const { data: profileData, error: profileError } = await supabase
-      .from('profiles')
-      .select('id, email, full_name, role')
-      .eq('id', user.id)
-      .single();
-
-    if (profileError) {
-      setError('Impossibile leggere il profilo: ' + profileError.message);
-      return;
-    }
-
-    setProfile(profileData);
-
-    const [installationResult, clientResult, providerResult] =
-      await Promise.all([
-        supabase
-          .from('installations')
-          .select('id, installation_date, address, status, notes, clients(name), providers(name)')
-          .order('created_at', { ascending: false }),
-        supabase.from('clients').select('id, name').order('name'),
-        supabase.from('providers').select('id, name').eq('active', true).order('name')
+    async function loadData() {
+      setError('');
+  
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('id, email, full_name, role')
+        .eq('id', user.id)
+        .single();
+  
+      if (profileError) {
+        setError('Impossibile leggere il profilo: ' + profileError.message);
+        return;
+      }
+  
+      setProfile(profileData);
+  
+      const [installationResult, clientResult, providerResult] =
+        await Promise.all([
+          supabase
+            .from('installations')
+            .select('id, installation_date, address, status, notes, clients(name), providers(name)')
+            .order('created_at', { ascending: false }),
+         supabase
+  .from('clients')
+  .select('id, name')
+  .is('deleted_at', null)
+  .order('name'),
+          supabase.from('providers').select('id, name').eq('active', true).order('name')
       ]);
 
     if (installationResult.error) {
