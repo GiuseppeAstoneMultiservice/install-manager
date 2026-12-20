@@ -4,7 +4,8 @@ import {
   ClipboardList, Users, Building2, Wallet,
   BarChart3, Settings, Plus, Search,
   ArrowLeft, MapPin, LogOut, LoaderCircle,
-  FileText, CalendarClock, X, ChevronDown, ChevronRight
+  FileText, CalendarClock, X, ChevronDown,
+  ChevronRight, Pencil, Trash2
 } from 'lucide-react';
 import { supabase } from './supabase';
 
@@ -29,7 +30,6 @@ export default function App() {
   const [providers, setProviders] = useState([]);
   const [contracts, setContracts] = useState([]);
 
-  // Dati economici dei contratti: caricati soltanto per l'amministratore
   const [contractTariffs, setContractTariffs] = useState([]);
   const [contractCompensations, setContractCompensations] = useState([]);
   const [contractOfferTariffId, setContractOfferTariffId] = useState('');
@@ -40,6 +40,7 @@ export default function App() {
 
   // Modulo contratti
   const [showContractForm, setShowContractForm] = useState(false);
+  const [editingContractId, setEditingContractId] = useState(null);
   const [contractFirstName, setContractFirstName] = useState('');
   const [contractLastName, setContractLastName] = useState('');
   const [contractProvider, setContractProvider] = useState('');
@@ -47,11 +48,10 @@ export default function App() {
   const [contractStartDate, setContractStartDate] = useState('');
   const [contractDuration, setContractDuration] = useState('');
   const [openProvider, setOpenProvider] = useState(null);
-
-  // Apertura dettagli provider nella sezione Incassi
   const [openFinanceProvider, setOpenFinanceProvider] = useState(null);
 
   const isAdmin = profile?.role === 'admin';
+  const isEditing = editingContractId !== null;
 
   const selectedContractProvider = providers.find(
     p => p.id === contractProvider
@@ -204,7 +204,6 @@ export default function App() {
 
     setContracts(contractResult.data || []);
 
-    // I dati economici sono accessibili soltanto all'amministratore
     if (profileData.role === 'admin') {
       const [tariffResult, compensationResult] = await Promise.all([
         supabase
@@ -365,6 +364,7 @@ export default function App() {
     setContractStartDate('');
     setContractDuration('');
     setContractOfferTariffId('');
+    setEditingContractId(null);
     setShowContractForm(false);
   }
 
@@ -391,6 +391,26 @@ export default function App() {
       ? addMonthsToDate(contractStartDate, Number(contractDuration))
       : null;
 
+  function startEditContract(contract) {
+    if (!isAdmin) return;
+
+    setEditingContractId(contract.id);
+    setContractFirstName(contract.first_name || '');
+    setContractLastName(contract.last_name || '');
+    setContractProvider(contract.provider_id || '');
+    setContractType(contract.contract_type || '');
+    setContractStartDate(contract.start_date || '');
+    setContractDuration(
+      contract.duration_months === null
+        ? 'none'
+        : String(contract.duration_months ?? '')
+    );
+    setContractOfferTariffId('');
+    setShowContractForm(true);
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   async function addContract(e) {
     e.preventDefault();
 
@@ -408,7 +428,7 @@ export default function App() {
       return;
     }
 
-    if (requiresOfferChoice && !selectedOfferTariff) {
+    if (!isEditing && requiresOfferChoice && !selectedOfferTariff) {
       alert('Seleziona l’offerta commerciale per questo provider.');
       return;
     }
@@ -423,29 +443,82 @@ export default function App() {
 
     setSaving(true);
 
-    const { error } = await supabase
-      .from('contracts')
-      .insert({
-        provider_id: contractProvider,
-        first_name: contractFirstName.trim(),
-        last_name: contractLastName.trim(),
-        contract_type: contractType,
-        start_date: contractStartDate,
-        duration_months: duration,
-        expiration_date: expirationDate,
-        contract_tariff_id: chosenContractTariff?.id || null
-      });
+    let result;
+
+    if (isEditing) {
+      // La modifica non cambia provider, tariffa o compenso storico.
+      result = await supabase
+        .from('contracts')
+        .update({
+          first_name: contractFirstName.trim(),
+          last_name: contractLastName.trim(),
+          contract_type: contractType,
+          start_date: contractStartDate,
+          duration_months: duration,
+          expiration_date: expirationDate
+        })
+        .eq('id', editingContractId);
+    } else {
+      result = await supabase
+        .from('contracts')
+        .insert({
+          provider_id: contractProvider,
+          first_name: contractFirstName.trim(),
+          last_name: contractLastName.trim(),
+          contract_type: contractType,
+          start_date: contractStartDate,
+          duration_months: duration,
+          expiration_date: expirationDate,
+          contract_tariff_id: chosenContractTariff?.id || null
+        });
+    }
 
     setSaving(false);
 
-    if (error) {
-      alert('Errore nel salvataggio: ' + error.message);
+    if (result.error) {
+      alert('Errore nel salvataggio: ' + result.error.message);
       return;
     }
 
     resetContractForm();
     await loadData();
-    alert('Contratto inserito correttamente!');
+
+    alert(
+      isEditing
+        ? 'Contratto modificato correttamente!'
+        : 'Contratto inserito correttamente!'
+    );
+  }
+
+  async function deleteContract(contract) {
+    if (!isAdmin) return;
+
+    const confirmed = window.confirm(
+      `Vuoi davvero eliminare il contratto di ${contract.first_name} ${contract.last_name}?\n\nL'operazione eliminerà anche il compenso associato e non potrà essere annullata.`
+    );
+
+    if (!confirmed) return;
+
+    setSaving(true);
+
+    const { error } = await supabase
+      .from('contracts')
+      .delete()
+      .eq('id', contract.id);
+
+    setSaving(false);
+
+    if (error) {
+      alert('Errore durante l’eliminazione: ' + error.message);
+      return;
+    }
+
+    if (editingContractId === contract.id) {
+      resetContractForm();
+    }
+
+    await loadData();
+    alert('Contratto eliminato correttamente.');
   }
 
   function getContractStatus(date) {
@@ -478,10 +551,6 @@ export default function App() {
   function formatDate(date) {
     if (!date) return 'Senza scadenza';
     return new Date(date + 'T00:00:00').toLocaleDateString('it-IT');
-  }
-
-  function getProviderName(providerId) {
-    return providers.find(p => p.id === providerId)?.name || 'Provider non assegnato';
   }
 
   function renderContractCard(contract) {
@@ -524,6 +593,36 @@ export default function App() {
         }}>
           {status.label}
         </span>
+
+        {isAdmin && (
+          <div style={{
+            display: 'flex',
+            gap: 10,
+            marginTop: 16,
+            flexWrap: 'wrap'
+          }}>
+            <button
+              type="button"
+              onClick={() => startEditContract(contract)}
+              style={actionButtonStyle}
+            >
+              <Pencil size={16} /> Modifica
+            </button>
+
+            <button
+              type="button"
+              onClick={() => deleteContract(contract)}
+              disabled={saving}
+              style={{
+                ...actionButtonStyle,
+                color: '#dc2626',
+                borderColor: '#fecaca'
+              }}
+            >
+              <Trash2 size={16} /> Elimina
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -731,70 +830,88 @@ export default function App() {
                       alignItems: 'center',
                       marginBottom: 16
                     }}>
-                      <h3 style={{ margin: 0 }}>Nuovo contratto</h3>
+                      <h3 style={{ margin: 0 }}>
+                        {isEditing ? 'Modifica contratto' : 'Nuovo contratto'}
+                      </h3>
                       <button type="button" onClick={resetContractForm} style={closeButtonStyle}>
                         <X size={21} />
                       </button>
                     </div>
 
-                    <label style={labelStyle}>Provider *</label>
-                    <select
-                      style={inputStyle}
-                      value={contractProvider}
-                      onChange={e => {
-                        setContractProvider(e.target.value);
-                        setContractOfferTariffId('');
-                      }}
-                      required
-                    >
-                      <option value="">Seleziona il provider</option>
-                      {providers.map(p => (
-                        <option key={p.id} value={p.id}>{p.name}</option>
-                      ))}
-                    </select>
-
-                    {contractProvider && requiresOfferChoice && (
-                      <>
-                        <label style={labelStyle}>Offerta commerciale *</label>
-                        <select
-                          style={inputStyle}
-                          value={contractOfferTariffId}
-                          onChange={e => setContractOfferTariffId(e.target.value)}
-                          required
-                        >
-                          <option value="">Seleziona l'offerta</option>
-                          {selectedProviderContractTariffs.map(t => (
-                            <option key={t.id} value={t.id}>
-                              {t.name} — {formatMoney(t.amount)}
-                            </option>
-                          ))}
-                        </select>
-
-                        {selectedProviderContractTariffs.length === 0 && (
-                          <p style={{ color: '#b91c1c' }}>
-                            Non risultano offerte configurate per questo provider.
-                          </p>
-                        )}
-                      </>
-                    )}
-
-                    {contractProvider && (
+                    {isEditing ? (
                       <div style={{
-                        marginTop: 14,
                         padding: 14,
                         borderRadius: 10,
                         background: '#f1f5f9',
-                        color: '#1e293b'
+                        marginBottom: 14
                       }}>
-                        <strong>Compenso previsto:</strong>{' '}
-                        {requiresOfferChoice
-                          ? selectedOfferTariff
-                            ? formatMoney(selectedOfferTariff.amount)
-                            : 'Seleziona l’offerta commerciale'
-                          : chosenContractTariff
-                            ? formatMoney(chosenContractTariff.amount)
-                            : 'Non configurato per questo provider'}
+                        <strong>Provider:</strong> {selectedContractProvider?.name || 'Non assegnato'}
+                        <p style={{ marginBottom: 0, fontSize: 13, color: '#64748b' }}>
+                          Il provider e il compenso storico non possono essere modificati.
+                        </p>
                       </div>
+                    ) : (
+                      <>
+                        <label style={labelStyle}>Provider *</label>
+                        <select
+                          style={inputStyle}
+                          value={contractProvider}
+                          onChange={e => {
+                            setContractProvider(e.target.value);
+                            setContractOfferTariffId('');
+                          }}
+                          required
+                        >
+                          <option value="">Seleziona il provider</option>
+                          {providers.map(p => (
+                            <option key={p.id} value={p.id}>{p.name}</option>
+                          ))}
+                        </select>
+
+                        {contractProvider && requiresOfferChoice && (
+                          <>
+                            <label style={labelStyle}>Offerta commerciale *</label>
+                            <select
+                              style={inputStyle}
+                              value={contractOfferTariffId}
+                              onChange={e => setContractOfferTariffId(e.target.value)}
+                              required
+                            >
+                              <option value="">Seleziona l'offerta</option>
+                              {selectedProviderContractTariffs.map(t => (
+                                <option key={t.id} value={t.id}>
+                                  {t.name} — {formatMoney(t.amount)}
+                                </option>
+                              ))}
+                            </select>
+
+                            {selectedProviderContractTariffs.length === 0 && (
+                              <p style={{ color: '#b91c1c' }}>
+                                Non risultano offerte configurate per questo provider.
+                              </p>
+                            )}
+                          </>
+                        )}
+
+                        {contractProvider && (
+                          <div style={{
+                            marginTop: 14,
+                            padding: 14,
+                            borderRadius: 10,
+                            background: '#f1f5f9',
+                            color: '#1e293b'
+                          }}>
+                            <strong>Compenso previsto:</strong>{' '}
+                            {requiresOfferChoice
+                              ? selectedOfferTariff
+                                ? formatMoney(selectedOfferTariff.amount)
+                                : 'Seleziona l’offerta commerciale'
+                              : chosenContractTariff
+                                ? formatMoney(chosenContractTariff.amount)
+                                : 'Non configurato per questo provider'}
+                          </div>
+                        )}
+                      </>
                     )}
 
                     <label style={labelStyle}>Nome *</label>
@@ -883,10 +1000,14 @@ export default function App() {
                       <button
                         type="submit"
                         className="add-button"
-                        disabled={saving || (requiresOfferChoice && !selectedOfferTariff)}
+                        disabled={saving || (!isEditing && requiresOfferChoice && !selectedOfferTariff)}
                         style={{ flex: 1, justifyContent: 'center' }}
                       >
-                        {saving ? 'Salvataggio...' : 'Salva contratto'}
+                        {saving
+                          ? 'Salvataggio...'
+                          : isEditing
+                            ? 'Salva modifiche'
+                            : 'Salva contratto'}
                       </button>
                     </div>
                   </form>
@@ -1030,7 +1151,6 @@ export default function App() {
                       <span>
                         <strong>{contracts.length}</strong> contratti inseriti
                       </span>
-
                       <span>
                         <strong>{compensatedContracts}</strong> con compenso
                       </span>
@@ -1090,7 +1210,6 @@ export default function App() {
                               <strong style={{ fontSize: 16 }}>
                                 {group.name}
                               </strong>
-
                               <span style={{
                                 display: 'block',
                                 fontSize: 12,
@@ -1109,7 +1228,6 @@ export default function App() {
                               }}>
                                 {formatMoney(groupTotal)}
                               </strong>
-
                               {isOpen
                                 ? <ChevronDown size={20} />
                                 : <ChevronRight size={20} />
@@ -1132,17 +1250,14 @@ export default function App() {
                                     <strong>
                                       {contract.first_name} {contract.last_name}
                                     </strong>
-
                                     <p>
                                       <FileText size={15} />
                                       Tipo: {contract.contract_type}
                                     </p>
-
                                     <p>
                                       <CalendarClock size={15} />
                                       Decorrenza: {formatDate(contract.start_date)}
                                     </p>
-
                                     <p>
                                       <Wallet size={15} />
                                       Compenso:{' '}
@@ -1264,4 +1379,18 @@ const closeButtonStyle = {
   background: 'transparent',
   cursor: 'pointer',
   padding: 5
+};
+
+const actionButtonStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 7,
+  padding: '9px 13px',
+  border: '1px solid #cbd5e1',
+  borderRadius: 8,
+  background: 'white',
+  color: '#334155',
+  fontWeight: 600,
+  cursor: 'pointer'
 };
