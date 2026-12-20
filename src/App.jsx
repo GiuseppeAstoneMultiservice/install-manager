@@ -15,6 +15,7 @@ function formatMoney(value) {
     currency: 'EUR'
   });
 }
+
 function getCreationYearMonth(date) {
   if (!date) return '';
 
@@ -29,6 +30,7 @@ function getCreationYearMonth(date) {
 
   return `${year}-${month}`;
 }
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -62,8 +64,25 @@ export default function App() {
   const [contractDuration, setContractDuration] = useState('');
   const [openProvider, setOpenProvider] = useState(null);
   const [openFinanceProvider, setOpenFinanceProvider] = useState(null);
-  const [financeYear, setFinanceYear] = useState(() => new Date().getFullYear());
-const [selectedFinanceMonth, setSelectedFinanceMonth] = useState(() => new Date().getMonth() + 1);
+
+  // Filtri della schermata Incassi
+  const [financeYear, setFinanceYear] = useState(() => {
+    return Number(
+      new Intl.DateTimeFormat('en', {
+        timeZone: 'Europe/Rome',
+        year: 'numeric'
+      }).format(new Date())
+    );
+  });
+
+  const [selectedFinanceMonth, setSelectedFinanceMonth] = useState(() => {
+    return Number(
+      new Intl.DateTimeFormat('en', {
+        timeZone: 'Europe/Rome',
+        month: 'numeric'
+      }).format(new Date())
+    );
+  });
 
   const isAdmin = profile?.role === 'admin';
   const isEditing = editingContractId !== null;
@@ -461,7 +480,6 @@ const [selectedFinanceMonth, setSelectedFinanceMonth] = useState(() => new Date(
     let result;
 
     if (isEditing) {
-      // La modifica non cambia provider, tariffa o compenso storico.
       result = await supabase
         .from('contracts')
         .update({
@@ -1103,34 +1121,192 @@ const [selectedFinanceMonth, setSelectedFinanceMonth] = useState(() => new Date(
             )}
 
             {page === 'finances' && isAdmin && (() => {
-              const totalCompensation = contractCompensations.reduce(
-                (total, item) => total + Number(item.amount || 0),
-                0
+              const months = [
+                'Gennaio', 'Febbraio', 'Marzo', 'Aprile',
+                'Maggio', 'Giugno', 'Luglio', 'Agosto',
+                'Settembre', 'Ottobre', 'Novembre', 'Dicembre'
+              ];
+
+              const monthlyData = months.map((month, index) => {
+                const monthNumber = index + 1;
+                const monthKey = `${financeYear}-${String(monthNumber).padStart(2, '0')}`;
+
+                const monthContracts = contracts.filter(contract =>
+                  getCreationYearMonth(contract.created_at) === monthKey
+                );
+
+                const monthCompensations = contractCompensations.filter(item =>
+                  monthContracts.some(contract => contract.id === item.contract_id)
+                );
+
+                const total = monthCompensations.reduce(
+                  (sum, item) => sum + Number(item.amount || 0),
+                  0
+                );
+
+                return {
+                  month,
+                  monthNumber,
+                  monthKey,
+                  contracts: monthContracts,
+                  compensations: monthCompensations,
+                  total,
+                  count: monthContracts.length
+                };
+              });
+
+              const selectedMonthData = monthlyData.find(
+                item => item.monthNumber === selectedFinanceMonth
               );
 
-              const compensatedContracts = contracts.filter(contract =>
-                contractCompensations.some(
-                  item => item.contract_id === contract.id
-                )
-              ).length;
+              const selectedContracts = selectedMonthData?.contracts || [];
 
               const providerGroups = [
                 ...providers.map(provider => ({
                   id: provider.id,
                   name: provider.name,
-                  items: contracts.filter(
+                  items: selectedContracts.filter(
                     contract => contract.provider_id === provider.id
                   )
                 })),
                 {
                   id: 'unassigned',
                   name: 'Provider non assegnato',
-                  items: contracts.filter(contract => !contract.provider_id)
+                  items: selectedContracts.filter(contract => !contract.provider_id)
                 }
               ].filter(group => group.items.length > 0);
 
+              const selectedMonthCompensations =
+                selectedMonthData?.compensations || [];
+
+              const selectedMonthTotal = selectedMonthData?.total || 0;
+
+              const selectedMonthCompensated = selectedContracts.filter(contract =>
+                selectedMonthCompensations.some(
+                  item => item.contract_id === contract.id
+                )
+              ).length;
+
               return (
                 <div>
+                  {/* Selettore anno */}
+                  <section style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    marginBottom: 18,
+                    padding: 15,
+                    border: '1px solid #cbd5e1',
+                    borderRadius: 12,
+                    background: 'white'
+                  }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFinanceYear(year => year - 1);
+                        setOpenFinanceProvider(null);
+                      }}
+                      style={yearButtonStyle}
+                    >
+                      <ArrowLeft size={18} />
+                    </button>
+
+                    <div style={{ textAlign: 'center' }}>
+                      <div style={{
+                        fontSize: 12,
+                        color: '#64748b',
+                        fontWeight: 700
+                      }}>
+                        RIEPILOGO INCASSI
+                      </div>
+                      <strong style={{
+                        display: 'block',
+                        fontSize: 25,
+                        color: '#0f172a',
+                        marginTop: 3
+                      }}>
+                        {financeYear}
+                      </strong>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFinanceYear(year => year + 1);
+                        setOpenFinanceProvider(null);
+                      }}
+                      style={yearButtonStyle}
+                    >
+                      <ChevronRight size={18} />
+                    </button>
+                  </section>
+
+                  {/* Riepilogo dei 12 mesi */}
+                  <h3 style={{ marginBottom: 12 }}>
+                    Riepilogo mensile
+                  </h3>
+
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                    gap: 10,
+                    marginBottom: 22
+                  }}>
+                    {monthlyData.map(item => {
+                      const isSelected =
+                        selectedFinanceMonth === item.monthNumber;
+
+                      return (
+                        <button
+                          type="button"
+                          key={item.monthNumber}
+                          onClick={() => {
+                            setSelectedFinanceMonth(item.monthNumber);
+                            setOpenFinanceProvider(null);
+                          }}
+                          style={{
+                            textAlign: 'left',
+                            padding: 14,
+                            borderRadius: 12,
+                            border: isSelected
+                              ? '2px solid #059669'
+                              : '1px solid #cbd5e1',
+                            background: isSelected ? '#ecfdf5' : 'white',
+                            cursor: 'pointer',
+                            color: '#1e293b'
+                          }}
+                        >
+                          <strong style={{
+                            display: 'block',
+                            fontSize: 14,
+                            marginBottom: 9
+                          }}>
+                            {item.month}
+                          </strong>
+
+                          <strong style={{
+                            display: 'block',
+                            fontSize: 17,
+                            color: '#059669'
+                          }}>
+                            {formatMoney(item.total)}
+                          </strong>
+
+                          <span style={{
+                            display: 'block',
+                            marginTop: 6,
+                            fontSize: 12,
+                            color: '#64748b'
+                          }}>
+                            {item.count} {item.count === 1 ? 'contratto' : 'contratti'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Dettaglio mese selezionato */}
                   <section style={{
                     background: '#ecfdf5',
                     border: '1px solid #a7f3d0',
@@ -1143,7 +1319,7 @@ const [selectedFinanceMonth, setSelectedFinanceMonth] = useState(() => new Date(
                       fontWeight: 700,
                       fontSize: 13
                     }}>
-                      TOTALE COMPENSI CONTRATTI
+                      INCASSI DI {selectedMonthData?.month.toUpperCase()} {financeYear}
                     </div>
 
                     <div style={{
@@ -1152,7 +1328,7 @@ const [selectedFinanceMonth, setSelectedFinanceMonth] = useState(() => new Date(
                       color: '#065f46',
                       marginTop: 8
                     }}>
-                      {formatMoney(totalCompensation)}
+                      {formatMoney(selectedMonthTotal)}
                     </div>
 
                     <div style={{
@@ -1164,133 +1340,142 @@ const [selectedFinanceMonth, setSelectedFinanceMonth] = useState(() => new Date(
                       fontSize: 14
                     }}>
                       <span>
-                        <strong>{contracts.length}</strong> contratti inseriti
+                        <strong>{selectedContracts.length}</strong> contratti inseriti
                       </span>
                       <span>
-                        <strong>{compensatedContracts}</strong> con compenso
+                        <strong>{selectedMonthCompensated}</strong> con compenso
                       </span>
                     </div>
                   </section>
 
                   <h3 style={{ marginBottom: 14 }}>
-                    Incassi suddivisi per provider
+                    Dettaglio per provider
                   </h3>
 
-                  {providerGroups.length === 0 ? (
+                  {selectedContracts.length === 0 ? (
                     <div className="empty">
                       <Wallet size={42} />
-                      <h3>Nessun contratto presente</h3>
-                      <p>Quando inserirai i contratti, vedrai qui i relativi incassi.</p>
+                      <h3>Nessun contratto in questo mese</h3>
+                      <p>
+                        Non risultano contratti inseriti a {selectedMonthData?.month}
+                        {' '}{financeYear}.
+                      </p>
                     </div>
-                  ) : (
-                    providerGroups.map(group => {
-                      const groupTotal = group.items.reduce((total, contract) => {
-                        const compensation = contractCompensations.find(
-                          item => item.contract_id === contract.id
-                        );
-
-                        return total + Number(compensation?.amount || 0);
-                      }, 0);
-
-                      const groupCompensated = group.items.filter(contract =>
-                        contractCompensations.some(
-                          item => item.contract_id === contract.id
-                        )
-                      ).length;
-
-                      const isOpen = openFinanceProvider === group.id;
-
-                      return (
-                        <section key={group.id} style={{ marginBottom: 14 }}>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setOpenFinanceProvider(isOpen ? null : group.id)
-                            }
-                            style={{
-                              width: '100%',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              padding: 16,
-                              border: '1px solid #cbd5e1',
-                              borderRadius: 12,
-                              background: isOpen ? '#ecfdf5' : 'white',
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                              color: '#1e293b'
-                            }}
-                          >
-                            <span>
-                              <strong style={{ fontSize: 16 }}>
-                                {group.name}
-                              </strong>
-                              <span style={{
-                                display: 'block',
-                                fontSize: 12,
-                                color: '#64748b',
-                                marginTop: 5
-                              }}>
-                                {group.items.length} contratti · {groupCompensated} con compenso
-                              </span>
-                            </span>
-
-                            <span style={{ textAlign: 'right' }}>
-                              <strong style={{
-                                display: 'block',
-                                fontSize: 17,
-                                color: '#059669'
-                              }}>
-                                {formatMoney(groupTotal)}
-                              </strong>
-                              {isOpen
-                                ? <ChevronDown size={20} />
-                                : <ChevronRight size={20} />
-                              }
-                            </span>
-                          </button>
-
-                          {isOpen && (
-                            <div style={{ paddingTop: 8 }}>
-                              {group.items.map(contract => {
-                                const compensation = contractCompensations.find(
-                                  item => item.contract_id === contract.id
-                                );
-
-                                return (
-                                  <div
-                                    key={contract.id}
-                                    className="installation-card"
-                                  >
-                                    <strong>
-                                      {contract.first_name} {contract.last_name}
-                                    </strong>
-                                    <p>
-                                      <FileText size={15} />
-                                      Tipo: {contract.contract_type}
-                                    </p>
-                                    <p>
-                                      <CalendarClock size={15} />
-                                      Decorrenza: {formatDate(contract.start_date)}
-                                    </p>
-                                    <p>
-                                      <Wallet size={15} />
-                                      Compenso:{' '}
-                                      <strong style={{ color: '#059669' }}>
-                                        {compensation
-                                          ? formatMoney(compensation.amount)
-                                          : 'Non configurato'}
-                                      </strong>
-                                    </p>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </section>
+                  ) : providerGroups.map(group => {
+                    const groupTotal = group.items.reduce((total, contract) => {
+                      const compensation = selectedMonthCompensations.find(
+                        item => item.contract_id === contract.id
                       );
-                    })
-                  )}
+
+                      return total + Number(compensation?.amount || 0);
+                    }, 0);
+
+                    const groupCompensated = group.items.filter(contract =>
+                      selectedMonthCompensations.some(
+                        item => item.contract_id === contract.id
+                      )
+                    ).length;
+
+                    const isOpen = openFinanceProvider === group.id;
+
+                    return (
+                      <section key={group.id} style={{ marginBottom: 14 }}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenFinanceProvider(isOpen ? null : group.id)
+                          }
+                          style={{
+                            width: '100%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: 16,
+                            border: '1px solid #cbd5e1',
+                            borderRadius: 12,
+                            background: isOpen ? '#ecfdf5' : 'white',
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            color: '#1e293b'
+                          }}
+                        >
+                          <span>
+                            <strong style={{ fontSize: 16 }}>
+                              {group.name}
+                            </strong>
+                            <span style={{
+                              display: 'block',
+                              fontSize: 12,
+                              color: '#64748b',
+                              marginTop: 5
+                            }}>
+                              {group.items.length} contratti · {groupCompensated} con compenso
+                            </span>
+                          </span>
+
+                          <span style={{ textAlign: 'right' }}>
+                            <strong style={{
+                              display: 'block',
+                              fontSize: 17,
+                              color: '#059669'
+                            }}>
+                              {formatMoney(groupTotal)}
+                            </strong>
+                            {isOpen
+                              ? <ChevronDown size={20} />
+                              : <ChevronRight size={20} />
+                            }
+                          </span>
+                        </button>
+
+                        {isOpen && (
+                          <div style={{ paddingTop: 8 }}>
+                            {group.items.map(contract => {
+                              const compensation = selectedMonthCompensations.find(
+                                item => item.contract_id === contract.id
+                              );
+
+                              return (
+                                <div
+                                  key={contract.id}
+                                  className="installation-card"
+                                >
+                                  <strong>
+                                    {contract.first_name} {contract.last_name}
+                                  </strong>
+                                  <p>
+                                    <FileText size={15} />
+                                    Tipo: {contract.contract_type}
+                                  </p>
+                                  <p>
+                                    <CalendarClock size={15} />
+                                    Inserito il: {contract.created_at
+                                      ? new Date(contract.created_at).toLocaleDateString('it-IT', {
+                                          timeZone: 'Europe/Rome'
+                                        })
+                                      : 'Data non disponibile'}
+                                  </p>
+                                  <p>
+                                    <CalendarClock size={15} />
+                                    Decorrenza: {formatDate(contract.start_date)}
+                                  </p>
+                                  <p>
+                                    <Wallet size={15} />
+                                    Compenso:{' '}
+                                    <strong style={{ color: '#059669' }}>
+                                      {compensation
+                                        ? formatMoney(compensation.amount)
+                                        : 'Non configurato'}
+                                    </strong>
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </section>
+                    );
+                  })}
                 </div>
               );
             })()}
@@ -1407,5 +1592,18 @@ const actionButtonStyle = {
   background: 'white',
   color: '#334155',
   fontWeight: 600,
+  cursor: 'pointer'
+};
+
+const yearButtonStyle = {
+  width: 42,
+  height: 42,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  border: '1px solid #cbd5e1',
+  borderRadius: 9,
+  background: 'white',
+  color: '#334155',
   cursor: 'pointer'
 };
