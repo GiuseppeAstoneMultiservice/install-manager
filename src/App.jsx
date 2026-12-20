@@ -1239,6 +1239,31 @@ async function restoreContract(contract) {
                 )}
               </>
             )}
+            {page === 'trash' && isAdmin && (
+  <div style={{ marginTop: 16 }}>
+    <h2>Cestino</h2>
+
+    <div className="installation-card">
+      <h3>Contratti</h3>
+      <p>{trashContracts.length} elementi eliminati</p>
+    </div>
+
+    <div className="installation-card">
+      <h3>Clienti</h3>
+      <p>{trashClients.length} elementi eliminati</p>
+    </div>
+
+    <div className="installation-card">
+      <h3>Installazioni</h3>
+      <p>{trashInstallations.length} elementi eliminati</p>
+    </div>
+
+    <div className="installation-card">
+      <h3>Guasti</h3>
+      <p>Sezione disponibile quando realizzeremo il modulo Guasti.</p>
+    </div>
+  </div>
+)}
 
             
 {page === 'finances' && isAdmin && (() => {
