@@ -553,7 +553,6 @@ export default function App() {
   await loadData();
   alert('Contratto spostato nel Cestino. Il compenso storico è stato conservato.');
 }
-  }
 
   function getContractStatus(date) {
     if (!date) {
