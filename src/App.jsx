@@ -200,9 +200,10 @@ const menu = [
       const [installationResult, clientResult, providerResult] =
         await Promise.all([
           supabase
-            .from('installations')
-            .select('id, installation_date, address, status, notes, clients(name), providers(name)')
-            .order('created_at', { ascending: false }),
+.from('installations')
+.select('id, installation_date, address, status, notes, clients(name), providers(name)')
+.is('deleted_at', null)
+.order('created_at', { ascending: false }),
          supabase
   .from('clients')
   .select('id, name')
