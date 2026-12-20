@@ -45,6 +45,10 @@ export default function App() {
   const [providers, setProviders] = useState([]);
   const [contracts, setContracts] = useState([]);
 
+  const [trashContracts, setTrashContracts] = useState([]);
+const [trashClients, setTrashClients] = useState([]);
+const [trashInstallations, setTrashInstallations] = useState([]);
+
   const [contractTariffs, setContractTariffs] = useState([]);
   const [contractCompensations, setContractCompensations] = useState([]);
   const [contractOfferTariffId, setContractOfferTariffId] = useState('');
