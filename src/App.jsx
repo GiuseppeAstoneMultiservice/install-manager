@@ -1,9 +1,10 @@
+
 import React, { useEffect, useState } from 'react';
 import {
   ClipboardList, Users, Building2, Wallet,
   BarChart3, Settings, Plus, Search,
   ArrowLeft, MapPin, LogOut, LoaderCircle,
-  FileText, CalendarClock, X
+  FileText, CalendarClock, X, ChevronDown, ChevronRight
 } from 'lucide-react';
 import { supabase } from './supabase';
 
@@ -25,13 +26,15 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  // Nuovo modulo contratti
+  // Modulo contratti
   const [showContractForm, setShowContractForm] = useState(false);
   const [contractFirstName, setContractFirstName] = useState('');
   const [contractLastName, setContractLastName] = useState('');
+  const [contractProvider, setContractProvider] = useState('');
   const [contractType, setContractType] = useState('');
   const [contractStartDate, setContractStartDate] = useState('');
   const [contractDuration, setContractDuration] = useState('');
+  const [openProvider, setOpenProvider] = useState(null);
 
   const isAdmin = profile?.role === 'admin';
 
@@ -141,11 +144,11 @@ export default function App() {
     const contractResult = profileData.role === 'admin'
       ? await supabase
           .from('contracts')
-          .select('id, first_name, last_name, contract_type, start_date, duration_months, expiration_date, created_at')
+          .select('id, provider_id, first_name, last_name, contract_type, start_date, duration_months, expiration_date, created_at')
           .order('created_at', { ascending: false })
       : await supabase
           .from('contracts_public')
-          .select('id, first_name, last_name, contract_type, start_date, duration_months, expiration_date, created_at')
+          .select('id, provider_id, first_name, last_name, contract_type, start_date, duration_months, expiration_date, created_at')
           .order('created_at', { ascending: false });
 
     if (contractResult.error) {
@@ -281,13 +284,13 @@ export default function App() {
   function resetContractForm() {
     setContractFirstName('');
     setContractLastName('');
+    setContractProvider('');
     setContractType('');
     setContractStartDate('');
     setContractDuration('');
     setShowContractForm(false);
   }
 
-  // Aggiunge mesi alla data senza spostare il giorno oltre la fine del mese.
   function addMonthsToDate(dateString, months) {
     if (!dateString || months === null) return null;
 
@@ -306,9 +309,10 @@ export default function App() {
     ].join('-');
   }
 
-  const calculatedExpiration = contractStartDate && contractDuration
-    ? addMonthsToDate(contractStartDate, Number(contractDuration))
-    : null;
+  const calculatedExpiration = contractStartDate && contractDuration &&
+    contractDuration !== 'none'
+      ? addMonthsToDate(contractStartDate, Number(contractDuration))
+      : null;
 
   async function addContract(e) {
     e.preventDefault();
@@ -318,6 +322,7 @@ export default function App() {
     if (
       !contractFirstName.trim() ||
       !contractLastName.trim() ||
+      !contractProvider ||
       !contractType ||
       !contractStartDate ||
       contractDuration === ''
@@ -339,6 +344,7 @@ export default function App() {
     const { error } = await supabase
       .from('contracts')
       .insert({
+        provider_id: contractProvider,
         first_name: contractFirstName.trim(),
         last_name: contractLastName.trim(),
         contract_type: contractType,
@@ -389,6 +395,39 @@ export default function App() {
   function formatDate(date) {
     if (!date) return 'Senza scadenza';
     return new Date(date + 'T00:00:00').toLocaleDateString('it-IT');
+  }
+
+  function getProviderName(providerId) {
+    return providers.find(p => p.id === providerId)?.name || 'Provider non assegnato';
+  }
+
+  function renderContractCard(contract) {
+    const status = getContractStatus(contract.expiration_date);
+
+    return (
+      <div className="installation-card" key={contract.id}>
+        <strong>
+          {contract.first_name} {contract.last_name}
+        </strong>
+
+        <p><FileText size={16} /> Tipo: {contract.contract_type}</p>
+        <p><CalendarClock size={16} /> Decorrenza: {formatDate(contract.start_date)}</p>
+        <p><CalendarClock size={16} /> Scadenza: {formatDate(contract.expiration_date)}</p>
+
+        <span style={{
+          display: 'inline-block',
+          marginTop: 8,
+          padding: '6px 10px',
+          borderRadius: 20,
+          background: `${status.color}18`,
+          color: status.color,
+          fontWeight: 700,
+          fontSize: 13
+        }}>
+          {status.label}
+        </span>
+      </div>
+    );
   }
 
   if (loading) {
@@ -510,11 +549,7 @@ export default function App() {
                       placeholder="Cerca installazione..."
                     />
                   </div>
-                  <button
-                    className="add-button"
-                    onClick={addInstallation}
-                    disabled={saving}
-                  >
+                  <button className="add-button" onClick={addInstallation} disabled={saving}>
                     <Plus size={19} /> {saving ? 'Salvataggio...' : 'Nuova'}
                   </button>
                 </div>
@@ -591,11 +626,7 @@ export default function App() {
                 )}
 
                 {isAdmin && showContractForm && (
-                  <form
-                    onSubmit={addContract}
-                    className="installation-card"
-                    style={{ marginTop: 16 }}
-                  >
+                  <form onSubmit={addContract} className="installation-card" style={{ marginTop: 16 }}>
                     <div style={{
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -603,14 +634,23 @@ export default function App() {
                       marginBottom: 16
                     }}>
                       <h3 style={{ margin: 0 }}>Nuovo contratto</h3>
-                      <button
-                        type="button"
-                        onClick={resetContractForm}
-                        style={closeButtonStyle}
-                      >
+                      <button type="button" onClick={resetContractForm} style={closeButtonStyle}>
                         <X size={21} />
                       </button>
                     </div>
+
+                    <label style={labelStyle}>Provider *</label>
+                    <select
+                      style={inputStyle}
+                      value={contractProvider}
+                      onChange={e => setContractProvider(e.target.value)}
+                      required
+                    >
+                      <option value="">Seleziona il provider</option>
+                      {providers.map(p => (
+                        <option key={p.id} value={p.id}>{p.name}</option>
+                      ))}
+                    </select>
 
                     <label style={labelStyle}>Nome *</label>
                     <input
@@ -686,11 +726,7 @@ export default function App() {
                           : 'Seleziona decorrenza e durata'}
                     </div>
 
-                    <div style={{
-                      display: 'flex',
-                      gap: 10,
-                      marginTop: 20
-                    }}>
+                    <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
                       <button
                         type="button"
                         className="back-button"
@@ -721,45 +757,66 @@ export default function App() {
                     }
                   </div>
                 ) : (
-                  contracts.map(contract => {
-                    const status = getContractStatus(contract.expiration_date);
+                  <div style={{ marginTop: 16 }}>
+                    {[
+                      ...providers.map(provider => ({
+                        id: provider.id,
+                        name: provider.name,
+                        items: contracts.filter(c => c.provider_id === provider.id)
+                      })),
+                      {
+                        id: 'unassigned',
+                        name: 'Provider non assegnato',
+                        items: contracts.filter(c => !c.provider_id)
+                      }
+                    ].filter(group => group.items.length > 0).map(group => {
+                      const isOpen = openProvider === group.id;
 
-                    return (
-                      <div className="installation-card" key={contract.id}>
-                        <strong>
-                          {contract.first_name} {contract.last_name}
-                        </strong>
+                      return (
+                        <section key={group.id} style={{ marginBottom: 14 }}>
+                          <button
+                            type="button"
+                            onClick={() => setOpenProvider(isOpen ? null : group.id)}
+                            style={{
+                              width: '100%',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: 16,
+                              border: '1px solid #cbd5e1',
+                              borderRadius: 12,
+                              background: isOpen ? '#e0f2fe' : 'white',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                              fontSize: 16,
+                              fontWeight: 700,
+                              color: '#1e293b'
+                            }}
+                          >
+                            <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                              <Building2 size={21} />
+                              {group.name}
+                              <span style={{
+                                background: '#e2e8f0',
+                                borderRadius: 20,
+                                padding: '3px 9px',
+                                fontSize: 12
+                              }}>
+                                {group.items.length}
+                              </span>
+                            </span>
+                            {isOpen ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
+                          </button>
 
-                        <p>
-                          <FileText size={16} />
-                          Tipo: {contract.contract_type}
-                        </p>
-
-                        <p>
-                          <CalendarClock size={16} />
-                          Decorrenza: {formatDate(contract.start_date)}
-                        </p>
-
-                        <p>
-                          <CalendarClock size={16} />
-                          Scadenza: {formatDate(contract.expiration_date)}
-                        </p>
-
-                        <span style={{
-                          display: 'inline-block',
-                          marginTop: 8,
-                          padding: '6px 10px',
-                          borderRadius: 20,
-                          background: `${status.color}18`,
-                          color: status.color,
-                          fontWeight: 700,
-                          fontSize: 13
-                        }}>
-                          {status.label}
-                        </span>
-                      </div>
-                    );
-                  })
+                          {isOpen && (
+                            <div style={{ paddingTop: 8 }}>
+                              {group.items.map(renderContractCard)}
+                            </div>
+                          )}
+                        </section>
+                      );
+                    })}
+                  </div>
                 )}
               </>
             )}
