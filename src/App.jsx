@@ -8,6 +8,13 @@ import {
 } from 'lucide-react';
 import { supabase } from './supabase';
 
+function formatMoney(value) {
+  return Number(value || 0).toLocaleString('it-IT', {
+    style: 'currency',
+    currency: 'EUR'
+  });
+}
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -21,6 +28,11 @@ export default function App() {
   const [clients, setClients] = useState([]);
   const [providers, setProviders] = useState([]);
   const [contracts, setContracts] = useState([]);
+
+  // Dati economici dei contratti: caricati soltanto per l'amministratore
+  const [contractTariffs, setContractTariffs] = useState([]);
+  const [contractCompensations, setContractCompensations] = useState([]);
+  const [contractOfferTariffId, setContractOfferTariffId] = useState('');
 
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
@@ -37,6 +49,35 @@ export default function App() {
   const [openProvider, setOpenProvider] = useState(null);
 
   const isAdmin = profile?.role === 'admin';
+
+  const selectedContractProvider = providers.find(
+    p => p.id === contractProvider
+  );
+
+  const selectedProviderName = (
+    selectedContractProvider?.name || ''
+  ).trim().toUpperCase();
+
+  const requiresOfferChoice = ['SKY', 'EOLO'].includes(
+    selectedProviderName
+  );
+
+  const selectedProviderContractTariffs = contractTariffs.filter(
+    t => t.provider_id === contractProvider
+  );
+
+  const automaticContractTariff = requiresOfferChoice
+    ? null
+    : selectedProviderContractTariffs[0] || null;
+
+  const selectedOfferTariff = contractTariffs.find(
+    t => t.id === contractOfferTariffId &&
+      t.provider_id === contractProvider
+  );
+
+  const chosenContractTariff = requiresOfferChoice
+    ? selectedOfferTariff
+    : automaticContractTariff;
 
   const menu = [
     { id: 'installations', title: 'Installazioni', icon: ClipboardList, color: '#2563eb' },
@@ -90,6 +131,8 @@ export default function App() {
       setClients([]);
       setProviders([]);
       setContracts([]);
+      setContractTariffs([]);
+      setContractCompensations([]);
       return;
     }
 
@@ -157,6 +200,36 @@ export default function App() {
     }
 
     setContracts(contractResult.data || []);
+
+    // I dati economici sono accessibili soltanto all'amministratore
+    if (profileData.role === 'admin') {
+      const [tariffResult, compensationResult] = await Promise.all([
+        supabase
+          .from('provider_tariffs')
+          .select('id, provider_id, category, name, amount, active')
+          .eq('category', 'contract')
+          .eq('active', true),
+        supabase
+          .from('contract_compensations')
+          .select('id, contract_id, amount, tariff_id, created_at')
+      ]);
+
+      if (tariffResult.error) {
+        setError('Errore tariffe contratti: ' + tariffResult.error.message);
+        return;
+      }
+
+      if (compensationResult.error) {
+        setError('Errore compensi contratti: ' + compensationResult.error.message);
+        return;
+      }
+
+      setContractTariffs(tariffResult.data || []);
+      setContractCompensations(compensationResult.data || []);
+    } else {
+      setContractTariffs([]);
+      setContractCompensations([]);
+    }
   }
 
   async function login(e) {
@@ -288,6 +361,7 @@ export default function App() {
     setContractType('');
     setContractStartDate('');
     setContractDuration('');
+    setContractOfferTariffId('');
     setShowContractForm(false);
   }
 
@@ -331,6 +405,11 @@ export default function App() {
       return;
     }
 
+    if (requiresOfferChoice && !selectedOfferTariff) {
+      alert('Seleziona l’offerta commerciale per questo provider.');
+      return;
+    }
+
     const duration = contractDuration === 'none'
       ? null
       : Number(contractDuration);
@@ -350,7 +429,8 @@ export default function App() {
         contract_type: contractType,
         start_date: contractStartDate,
         duration_months: duration,
-        expiration_date: expirationDate
+        expiration_date: expirationDate,
+        contract_tariff_id: chosenContractTariff?.id || null
       });
 
     setSaving(false);
@@ -404,6 +484,12 @@ export default function App() {
   function renderContractCard(contract) {
     const status = getContractStatus(contract.expiration_date);
 
+    const compensation = isAdmin
+      ? contractCompensations.find(
+          item => item.contract_id === contract.id
+        )
+      : null;
+
     return (
       <div className="installation-card" key={contract.id}>
         <strong>
@@ -413,6 +499,15 @@ export default function App() {
         <p><FileText size={16} /> Tipo: {contract.contract_type}</p>
         <p><CalendarClock size={16} /> Decorrenza: {formatDate(contract.start_date)}</p>
         <p><CalendarClock size={16} /> Scadenza: {formatDate(contract.expiration_date)}</p>
+
+        {isAdmin && (
+          <p>
+            <Wallet size={16} /> Compenso:{' '}
+            {compensation
+              ? formatMoney(compensation.amount)
+              : 'Non configurato'}
+          </p>
+        )}
 
         <span style={{
           display: 'inline-block',
@@ -643,7 +738,10 @@ export default function App() {
                     <select
                       style={inputStyle}
                       value={contractProvider}
-                      onChange={e => setContractProvider(e.target.value)}
+                      onChange={e => {
+                        setContractProvider(e.target.value);
+                        setContractOfferTariffId('');
+                      }}
                       required
                     >
                       <option value="">Seleziona il provider</option>
@@ -651,6 +749,50 @@ export default function App() {
                         <option key={p.id} value={p.id}>{p.name}</option>
                       ))}
                     </select>
+
+                    {contractProvider && requiresOfferChoice && (
+                      <>
+                        <label style={labelStyle}>Offerta commerciale *</label>
+                        <select
+                          style={inputStyle}
+                          value={contractOfferTariffId}
+                          onChange={e => setContractOfferTariffId(e.target.value)}
+                          required
+                        >
+                          <option value="">Seleziona l'offerta</option>
+                          {selectedProviderContractTariffs.map(t => (
+                            <option key={t.id} value={t.id}>
+                              {t.name} — {formatMoney(t.amount)}
+                            </option>
+                          ))}
+                        </select>
+
+                        {selectedProviderContractTariffs.length === 0 && (
+                          <p style={{ color: '#b91c1c' }}>
+                            Non risultano offerte configurate per questo provider.
+                          </p>
+                        )}
+                      </>
+                    )}
+
+                    {contractProvider && (
+                      <div style={{
+                        marginTop: 14,
+                        padding: 14,
+                        borderRadius: 10,
+                        background: '#f1f5f9',
+                        color: '#1e293b'
+                      }}>
+                        <strong>Compenso previsto:</strong>{' '}
+                        {requiresOfferChoice
+                          ? selectedOfferTariff
+                            ? formatMoney(selectedOfferTariff.amount)
+                            : 'Seleziona l’offerta commerciale'
+                          : chosenContractTariff
+                            ? formatMoney(chosenContractTariff.amount)
+                            : 'Non configurato per questo provider'}
+                      </div>
+                    )}
 
                     <label style={labelStyle}>Nome *</label>
                     <input
@@ -738,7 +880,7 @@ export default function App() {
                       <button
                         type="submit"
                         className="add-button"
-                        disabled={saving}
+                        disabled={saving || (requiresOfferChoice && !selectedOfferTariff)}
                         style={{ flex: 1, justifyContent: 'center' }}
                       >
                         {saving ? 'Salvataggio...' : 'Salva contratto'}
