@@ -49,6 +49,8 @@ export default function App() {
   const [contractDuration, setContractDuration] = useState('');
   const [openProvider, setOpenProvider] = useState(null);
   const [openFinanceProvider, setOpenFinanceProvider] = useState(null);
+  const [financeYear, setFinanceYear] = useState(() => new Date().getFullYear());
+const [selectedFinanceMonth, setSelectedFinanceMonth] = useState(() => new Date().getMonth() + 1);
 
   const isAdmin = profile?.role === 'admin';
   const isEditing = editingContractId !== null;
