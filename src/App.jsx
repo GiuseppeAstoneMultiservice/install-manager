@@ -1209,7 +1209,7 @@ async function restoreContract(contract) {
                 ).length === 0 ? (
                   <div className="empty">
                     <ClipboardList size={42} />
-                    <h3>Nessuna installazione</h3>
+                    <h3>Nessun intervento</h3>
                     <p>Premi “Nuovo intervento” per inserire la prima installazione.</p>
                   </div>
                 ) : (
@@ -1649,7 +1649,7 @@ async function restoreContract(contract) {
   <h3>Installazioni ({trashInstallations.length})</h3>
 
   {trashInstallations.length === 0 ? (
-    <p>Nessuna installazione nel Cestino.</p>
+    <p>Nessun intervento nel Cestino.</p>
   ) : (
     trashInstallations.map(installation => (
       <div key={installation.id} style={{
