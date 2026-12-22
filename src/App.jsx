@@ -41,6 +41,19 @@ export default function App() {
   const [page, setPage] = useState('home');
 
   const [installations, setInstallations] = useState([]);
+  const [installationTariffs, setInstallationTariffs] = useState([]);
+  const [showInstallationForm, setShowInstallationForm] = useState(false);
+  const [editingInstallationId, setEditingInstallationId] = useState(null);
+  const [installationCustomerName, setInstallationCustomerName] = useState('');
+  const [installationOrderCode, setInstallationOrderCode] = useState('');
+  const [installationProviderId, setInstallationProviderId] = useState('');
+  const [installationTariffId, setInstallationTariffId] = useState('');
+  const [installationDate, setInstallationDate] = useState('');
+  const [installationStatus, setInstallationStatus] = useState('pending');
+  const [installationPlacement, setInstallationPlacement] = useState('');
+  const [installationExtraAmount, setInstallationExtraAmount] = useState('');
+  const [installationVariableQuote, setInstallationVariableQuote] = useState('');
+  const [installationNotes, setInstallationNotes] = useState('');
   const [clients, setClients] = useState([]);
   const [providers, setProviders] = useState([]);
   const [contracts, setContracts] = useState([]);
@@ -52,20 +65,6 @@ const [trashInstallations, setTrashInstallations] = useState([]);
   const [contractTariffs, setContractTariffs] = useState([]);
   const [contractCompensations, setContractCompensations] = useState([]);
   const [contractOfferTariffId, setContractOfferTariffId] = useState('');
-  const [installationTariffs, setInstallationTariffs] = useState([]);
-  const [showInstallationForm, setShowInstallationForm] = useState(false);
-  const [editingInstallationId, setEditingInstallationId] = useState(null);
-  const [installationOrderCode, setInstallationOrderCode] = useState('');
-  const [installationCustomerName, setInstallationCustomerName] = useState('');
-  const [installationProviderId, setInstallationProviderId] = useState('');
-  const [installationTariffId, setInstallationTariffId] = useState('');
-  const [installationDate, setInstallationDate] = useState('');
-  const [installationStatus, setInstallationStatus] = useState('pending');
-  const [installationAntennaPlacement, setInstallationAntennaPlacement] = useState('');
-  const [installationExtraDetails, setInstallationExtraDetails] = useState('');
-  const [installationExtraCost, setInstallationExtraCost] = useState('0');
-  const [installationVariableQuote, setInstallationVariableQuote] = useState('0');
-  const [installationNotes, setInstallationNotes] = useState('');
 
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
@@ -189,7 +188,6 @@ const menu = [
       setContracts([]);
       setContractTariffs([]);
       setContractCompensations([]);
-      setInstallationTariffs([]);
       return;
     }
 
@@ -216,7 +214,7 @@ const menu = [
         await Promise.all([
           supabase
 .from('installations')
-.select('id, order_code, customer_name, antenna_placement, extra_details, extra_cost_amount, variable_quote_amount, installation_date, status, notes, installation_type, installation_tariff_id, provider_id, clients(name), providers(name)')
+.select('id, provider_id, order_code, customer_name, antenna_placement, extra_details, installation_type, installation_tariff_id, installation_date, address, status, notes, clients(name), providers(name)')
 .is('deleted_at', null)
 .order('created_at', { ascending: false }),
          supabase
@@ -246,22 +244,27 @@ const menu = [
     setClients(clientResult.data || []);
     setProviders(providerResult.data || []);
 
-    const installationTariffResult = profileData.role === 'admin'
-      ? await supabase
+    const installationTariffQuery = profileData.role === 'admin'
+      ? supabase
           .from('provider_tariffs')
-          .select('id, provider_id, name, amount')
+          .select('id, provider_id, name, amount, active')
           .eq('category', 'installation')
           .eq('active', true)
-      : await supabase
+          .order('name')
+      : supabase
           .from('installation_tariffs_public')
-          .select('id, provider_id, name');
+          .select('id, provider_id, name, active')
+          .order('name');
 
-    if (installationTariffResult.error) {
-      setError('Errore caricamento lavorazioni: ' + installationTariffResult.error.message);
+    const { data: installationTariffData, error: installationTariffError } =
+      await installationTariffQuery;
+
+    if (installationTariffError) {
+      setError('Errore tariffe installazioni: ' + installationTariffError.message);
       return;
     }
-    setInstallationTariffs(installationTariffResult.data || []);
 
+    setInstallationTariffs(installationTariffData || []);
 const contractResult = profileData.role === 'admin'
   ? await supabase
       .from('contracts')
@@ -305,7 +308,7 @@ if (trashClientResult.error) {
 setTrashClients(trashClientResult.data || []);
       const trashInstallationResult = await supabase
   .from('installations')
-  .select('id, order_code, customer_name, antenna_placement, extra_details, extra_cost_amount, variable_quote_amount, installation_date, status, notes, deleted_at, clients(name), providers(name)')
+  .select('id, order_code, customer_name, antenna_placement, extra_details, installation_type, installation_tariff_id, installation_date, address, status, notes, deleted_at, clients(name), providers(name)')
   .not('deleted_at', 'is', null);
 
 if (trashInstallationResult.error) {
@@ -473,87 +476,96 @@ setTrashInstallations(trashInstallationResult.data || []);
 
   function resetInstallationForm() {
     setEditingInstallationId(null);
-    setInstallationOrderCode('');
     setInstallationCustomerName('');
+    setInstallationOrderCode('');
     setInstallationProviderId('');
     setInstallationTariffId('');
     setInstallationDate('');
     setInstallationStatus('pending');
-    setInstallationAntennaPlacement('');
-    setInstallationExtraDetails('');
-    setInstallationExtraCost('0');
-    setInstallationVariableQuote('0');
+    setInstallationPlacement('');
+    setInstallationExtraAmount('');
+    setInstallationVariableQuote('');
     setInstallationNotes('');
     setShowInstallationForm(false);
   }
 
-  function startNewInstallation() {
+  function addInstallation() {
+    if (providers.length === 0) {
+      setError('Non ci sono provider attivi. Aggiungi prima un provider.');
+      return;
+    }
     resetInstallationForm();
     setShowInstallationForm(true);
+    setError('');
   }
 
   function startEditInstallation(installation) {
     setEditingInstallationId(installation.id);
-    setInstallationOrderCode(installation.order_code || '');
     setInstallationCustomerName(installation.customer_name || installation.clients?.name || '');
+    setInstallationOrderCode(installation.order_code || '');
     setInstallationProviderId(installation.provider_id || '');
     setInstallationTariffId(installation.installation_tariff_id || '');
     setInstallationDate(installation.installation_date || '');
     setInstallationStatus(installation.status || 'pending');
-    setInstallationAntennaPlacement(installation.antenna_placement || '');
-    setInstallationExtraDetails(installation.extra_details || '');
-    setInstallationExtraCost(String(installation.extra_cost_amount ?? 0));
-    setInstallationVariableQuote(String(installation.variable_quote_amount ?? 0));
-    setInstallationNotes(installation.notes || '');
+    setInstallationPlacement(installation.antenna_placement || '');
+    const details = installation.extra_details || '';
+    const extraMatch = details.match(/Costi aggiuntivi: €?([0-9]+(?:[.,][0-9]{1,2})?)/i);
+    const quoteMatch = details.match(/Preventivo variabile: €?([0-9]+(?:[.,][0-9]{1,2})?)/i);
+    setInstallationExtraAmount(extraMatch ? extraMatch[1].replace(',', '.') : '');
+    setInstallationVariableQuote(quoteMatch ? quoteMatch[1].replace(',', '.') : '');
+    setInstallationNotes(installation.notes || details.replace(/Costi aggiuntivi:.*?(?:;|$)/i, '').replace(/Preventivo variabile:.*?(?:;|$)/i, '').trim());
     setShowInstallationForm(true);
+    setError('');
   }
 
   async function saveInstallation(e) {
     e.preventDefault();
-
-    if (!installationOrderCode.trim()) {
-      alert('Inserisci il codice ordine.');
+    if (!installationCustomerName.trim()) {
+      setError('Inserisci il nome del cliente.');
       return;
     }
-    if (!installationCustomerName.trim()) {
-      alert('Inserisci il nome del cliente.');
+    if (!installationOrderCode.trim()) {
+      setError('Il codice ordine è obbligatorio.');
       return;
     }
     if (!installationProviderId) {
-      alert('Seleziona il provider.');
-      return;
-    }
-    if (!installationTariffId) {
-      alert('Seleziona il tipo di intervento.');
+      setError('Seleziona il provider.');
       return;
     }
 
-    const extraCost = Number(installationExtraCost || 0);
-    const variableQuote = Number(installationVariableQuote || 0);
-    if (!Number.isFinite(extraCost) || extraCost < 0 || !Number.isFinite(variableQuote) || variableQuote < 0) {
-      alert('Controlla gli importi: devono essere numeri positivi o zero.');
+    const chosenTariff = installationTariffs.find(t => t.id === installationTariffId);
+    if (!chosenTariff) {
+      setError('Seleziona il tipo di intervento.');
       return;
     }
 
-    const selectedTariff = installationTariffs.find(t => t.id === installationTariffId);
+    const extraParts = [];
+    if (installationExtraAmount !== '') {
+      extraParts.push(`Costi aggiuntivi: €${Number(installationExtraAmount || 0).toFixed(2)}`);
+    }
+    if (installationVariableQuote !== '') {
+      extraParts.push(`Preventivo variabile: €${Number(installationVariableQuote || 0).toFixed(2)}`);
+    }
+    if (installationNotes.trim()) extraParts.push(installationNotes.trim());
+
     const payload = {
-      order_code: installationOrderCode.trim(),
-      customer_name: installationCustomerName.trim(),
       client_id: null,
+      customer_name: installationCustomerName.trim(),
+      order_code: installationOrderCode.trim(),
       provider_id: installationProviderId,
-      installation_tariff_id: installationTariffId,
-      installation_type: selectedTariff?.name || null,
+      installation_type: chosenTariff.name,
+      installation_tariff_id: chosenTariff.id,
+      antenna_placement: installationPlacement || null,
+      extra_details: extraParts.join(' | ') || null,
       installation_date: installationDate || null,
       status: installationStatus,
-      antenna_placement: installationAntennaPlacement || null,
-      extra_details: installationExtraDetails.trim() || null,
-      extra_cost_amount: extraCost,
-      variable_quote_amount: variableQuote,
-      notes: installationNotes.trim() || null
+      notes: installationNotes.trim() || null,
+      created_by: user.id
     };
 
-    const wasEditing = Boolean(editingInstallationId);
     setSaving(true);
+    setError('');
+
     let result;
     if (editingInstallationId) {
       result = await supabase
@@ -563,25 +575,47 @@ setTrashInstallations(trashInstallationResult.data || []);
     } else {
       result = await supabase
         .from('installations')
-        .insert({ ...payload, created_by: user.id });
+        .insert(payload).select('id');
     }
-    setSaving(false);
 
     if (result.error) {
-      alert('Errore nel salvataggio: ' + result.error.message);
+      setSaving(false);
+      setError('Errore nel salvataggio: ' + result.error.message);
       return;
     }
 
+    // Il compenso effettivo viene scritto solo dall'amministratore.
+    // L'utente dipendente non legge né modifica la tabella dei compensi.
+    if (isAdmin) {
+      const installationId = editingInstallationId || result.data?.[0]?.id;
+      if (installationId) {
+        const { error: compensationError } = await supabase
+          .from('installation_compensations')
+          .upsert({
+            installation_id: installationId,
+            tariff_id: chosenTariff.id,
+            amount: Number(chosenTariff.amount || 0)
+          }, { onConflict: 'installation_id' });
+
+        if (compensationError) {
+          setSaving(false);
+          setError('Installazione salvata, ma non è stato possibile aggiornare il compenso: ' + compensationError.message);
+          await loadData();
+          return;
+        }
+      }
+    }
+
+    setSaving(false);
     resetInstallationForm();
     await loadData();
-    alert(wasEditing ? 'Installazione aggiornata!' : 'Installazione inserita!');
   }
 
   async function restoreInstallation(installation) {
     if (!isAdmin) return;
 
     const confirmed = window.confirm(
-      `Vuoi ripristinare l'installazione in ${installation.address || 'indirizzo non specificato'}?`
+      `Vuoi ripristinare l'installazione ${installation.order_code || ''} - ${installation.customer_name || installation.clients?.name || 'cliente non specificato'}?`
     );
     if (!confirmed) return;
 
@@ -605,7 +639,7 @@ setTrashInstallations(trashInstallationResult.data || []);
     if (!isAdmin) return;
 
     const confirmed = window.confirm(
-      `Vuoi spostare nel Cestino l'installazione in ${installation.address || 'indirizzo non specificato'}?`
+      `Vuoi spostare nel Cestino l'installazione ${installation.order_code || ''} - ${installation.customer_name || installation.clients?.name || 'cliente non specificato'}?`
     );
     if (!confirmed) return;
 
@@ -629,7 +663,7 @@ setTrashInstallations(trashInstallationResult.data || []);
     if (!isAdmin) return;
 
     const confirmed = window.confirm(
-      `ATTENZIONE: vuoi eliminare definitivamente l'installazione in ${installation.address || 'indirizzo non specificato'}? Questa operazione non può essere annullata.`
+      `ATTENZIONE: vuoi eliminare definitivamente l'installazione ${installation.order_code || ''} - ${installation.customer_name || installation.clients?.name || 'cliente non specificato'}? Questa operazione non può essere annullata.`
     );
     if (!confirmed) return;
 
@@ -1084,47 +1118,58 @@ async function restoreContract(contract) {
                     <input
                       value={search}
                       onChange={e => setSearch(e.target.value)}
-                      placeholder="Cerca per ordine, cliente o provider..."
+                      placeholder="Cerca per cliente, codice ordine o provider..."
                     />
                   </div>
-                  <button className="add-button" onClick={startNewInstallation} disabled={saving}>
+                  <button className="add-button" onClick={addInstallation} disabled={saving}>
                     <Plus size={19} /> Nuova installazione
                   </button>
                 </div>
 
                 {showInstallationForm && (
                   <form onSubmit={saveInstallation} className="installation-card" style={{ marginBottom: 18 }}>
-                    <h2 style={{ marginTop: 0 }}>{editingInstallationId ? 'Modifica installazione' : 'Nuova installazione'}</h2>
-                    <p style={{ color: '#64748b', marginTop: -6 }}>Compila i passaggi seguenti. I campi con * sono obbligatori.</p>
+                    <h3 style={{ marginTop: 0 }}>{editingInstallationId ? 'Modifica installazione' : 'Nuova installazione'}</h3>
+                    <p style={{ color: '#64748b', marginTop: -6 }}>Inserisci i dati seguendo i passaggi. Il codice ordine è obbligatorio.</p>
+
+                    <label style={labelStyle}>Nome cliente</label>
+                    <input style={inputStyle} value={installationCustomerName} onChange={e => setInstallationCustomerName(e.target.value)} placeholder="Nome e cognome cliente" required />
 
                     <label style={labelStyle}>Codice ordine *</label>
-                    <input style={inputStyle} value={installationOrderCode} onChange={e => setInstallationOrderCode(e.target.value)} placeholder="Es. ORD-2026-001" required />
+                    <input style={inputStyle} value={installationOrderCode} onChange={e => setInstallationOrderCode(e.target.value)} placeholder="Codice ordine" required />
 
-                    <label style={labelStyle}>Nome cliente *</label>
-                    <input style={inputStyle} value={installationCustomerName} onChange={e => setInstallationCustomerName(e.target.value)} placeholder="Nome e cognome del cliente" required />
-
-                    <label style={labelStyle}>Provider *</label>
-                    <select style={inputStyle} value={installationProviderId} onChange={e => { setInstallationProviderId(e.target.value); setInstallationTariffId(''); setInstallationAntennaPlacement(''); }} required>
+                    <label style={labelStyle}>Provider</label>
+                    <select style={inputStyle} value={installationProviderId} onChange={e => { setInstallationProviderId(e.target.value); setInstallationTariffId(''); setInstallationPlacement(''); }} required>
                       <option value="">Seleziona provider</option>
                       {providers.map(provider => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
                     </select>
 
-                    <label style={labelStyle}>Tipo di intervento *</label>
-                    <select style={inputStyle} value={installationTariffId} onChange={e => setInstallationTariffId(e.target.value)} required disabled={!installationProviderId}>
-                      <option value="">{installationProviderId ? 'Seleziona lavorazione' : 'Seleziona prima il provider'}</option>
-                      {installationTariffs.filter(t => t.provider_id === installationProviderId).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    <label style={labelStyle}>Tipo di intervento</label>
+                    <select style={inputStyle} value={installationTariffId} onChange={e => {
+                      const tariff = installationTariffs.find(t => t.id === e.target.value);
+                      setInstallationTariffId(e.target.value);
+                      if (tariff?.name?.toLowerCase().includes('tetto')) setInstallationPlacement('Tetto');
+                      else if (tariff?.name?.toLowerCase().includes('balcone')) setInstallationPlacement('Balcone');
+                      else setInstallationPlacement('');
+                    }} required>
+                      <option value="">Seleziona tipo di intervento</option>
+                      {installationTariffs.filter(t => t.provider_id === installationProviderId).map(tariff => (
+                        <option key={tariff.id} value={tariff.id}>{tariff.name}</option>
+                      ))}
                     </select>
 
+                    {installationProviderId && installationTariffs.filter(t => t.provider_id === installationProviderId).length === 0 && (
+                      <p style={{ color: '#b45309' }}>Non risultano tariffe di installazione attive per questo provider.</p>
+                    )}
+
                     <label style={labelStyle}>Posizionamento antenna</label>
-                    <select style={inputStyle} value={installationAntennaPlacement} onChange={e => setInstallationAntennaPlacement(e.target.value)}>
-                      <option value="">Non specificato / Non previsto</option>
-                      <option value="balcone">Balcone</option>
-                      <option value="tetto">Tetto</option>
-                      <option value="altro">Altro</option>
+                    <select style={inputStyle} value={installationPlacement} onChange={e => setInstallationPlacement(e.target.value)}>
+                      <option value="">Non specificato / non applicabile</option>
+                      <option value="Balcone">Balcone</option>
+                      <option value="Tetto">Tetto</option>
                     </select>
 
                     <label style={labelStyle}>Data intervento</label>
-                    <input style={inputStyle} type="date" value={installationDate} onChange={e => { setInstallationDate(e.target.value); if (e.target.value) setInstallationStatus('scheduled'); }} />
+                    <input style={inputStyle} type="date" value={installationDate} onChange={e => setInstallationDate(e.target.value)} />
 
                     <label style={labelStyle}>Stato</label>
                     <select style={inputStyle} value={installationStatus} onChange={e => setInstallationStatus(e.target.value)}>
@@ -1135,49 +1180,69 @@ async function restoreContract(contract) {
                     </select>
 
                     <label style={labelStyle}>Costi aggiuntivi (€)</label>
-                    <input style={inputStyle} type="number" min="0" step="0.01" value={installationExtraCost} onChange={e => setInstallationExtraCost(e.target.value)} />
+                    <input style={inputStyle} type="number" min="0" step="0.01" value={installationExtraAmount} onChange={e => setInstallationExtraAmount(e.target.value)} placeholder="0,00" />
 
                     <label style={labelStyle}>Preventivo variabile (€)</label>
-                    <input style={inputStyle} type="number" min="0" step="0.01" value={installationVariableQuote} onChange={e => setInstallationVariableQuote(e.target.value)} />
+                    <input style={inputStyle} type="number" min="0" step="0.01" value={installationVariableQuote} onChange={e => setInstallationVariableQuote(e.target.value)} placeholder="0,00" />
 
-                    <label style={labelStyle}>Dettagli aggiuntivi</label>
-                    <textarea style={{ ...inputStyle, minHeight: 85, resize: 'vertical' }} value={installationExtraDetails} onChange={e => setInstallationExtraDetails(e.target.value)} placeholder="Descrivi lavori extra, materiali o motivazione del preventivo..." />
+                    <label style={labelStyle}>Note / dettagli lavori</label>
+                    <textarea style={{ ...inputStyle, minHeight: 90, resize: 'vertical' }} value={installationNotes} onChange={e => setInstallationNotes(e.target.value)} placeholder="Descrivi eventuali lavorazioni particolari..." />
 
-                    <label style={labelStyle}>Note</label>
-                    <textarea style={{ ...inputStyle, minHeight: 70, resize: 'vertical' }} value={installationNotes} onChange={e => setInstallationNotes(e.target.value)} placeholder="Note operative..." />
+                    {isAdmin && installationTariffs.find(t => t.id === installationTariffId) && (
+                      <p style={{ color: '#475569', fontWeight: 700 }}>
+                        Compenso base previsto: {formatMoney(installationTariffs.find(t => t.id === installationTariffId).amount)}
+                      </p>
+                    )}
 
-                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
-                      <button type="submit" className="add-button" disabled={saving}>{saving ? 'Salvataggio...' : 'Salva installazione'}</button>
-                      <button type="button" onClick={resetInstallationForm} style={actionButtonStyle} disabled={saving}>Annulla</button>
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
+                      <button type="submit" className="add-button" disabled={saving}>
+                        {saving ? 'Salvataggio...' : editingInstallationId ? 'Salva modifiche' : 'Salva installazione'}
+                      </button>
+                      <button type="button" onClick={resetInstallationForm} disabled={saving} style={actionButtonStyle}>Annulla</button>
                     </div>
                   </form>
                 )}
 
                 {installations.filter(x =>
-                  `${x.order_code || ''} ${x.customer_name || x.clients?.name || ''} ${x.providers?.name || ''} ${x.installation_type || ''}`
+                  `${x.customer_name || x.clients?.name || ''} ${x.order_code || ''} ${x.providers?.name || ''} ${x.installation_type || ''}`
                     .toLowerCase().includes(search.toLowerCase())
                 ).length === 0 ? (
                   <div className="empty">
                     <ClipboardList size={42} />
                     <h3>Nessuna installazione</h3>
-                    <p>Premi “Nuova installazione” per inserire la prima lavorazione.</p>
+                    <p>Premi “Nuova installazione” per inserire la prima installazione.</p>
                   </div>
                 ) : (
                   installations.filter(x =>
-                    `${x.order_code || ''} ${x.customer_name || x.clients?.name || ''} ${x.providers?.name || ''} ${x.installation_type || ''}`
+                    `${x.customer_name || x.clients?.name || ''} ${x.order_code || ''} ${x.providers?.name || ''} ${x.installation_type || ''}`
                       .toLowerCase().includes(search.toLowerCase())
                   ).map(x => (
                     <div className="installation-card" key={x.id}>
-                      <strong>{x.order_code || 'Ordine senza codice'} — {x.customer_name || x.clients?.name || 'Cliente'}</strong>
-                      <p><Building2 size={15} /> {x.providers?.name || 'Provider non specificato'}</p>
-                      <p><ClipboardList size={15} /> {x.installation_type || 'Intervento non specificato'}</p>
-                      {x.antenna_placement && <p>Posizionamento: {x.antenna_placement}</p>}
-                      {x.installation_date && <p><CalendarClock size={15} /> {x.installation_date}</p>}
-                      <span className="status">{({ pending: 'Da programmare', scheduled: 'Programmato', completed: 'Completato', cancelled: 'Annullato' })[x.status] || x.status}</span>
-                      {x.extra_details && <p style={{ marginTop: 10 }}>{x.extra_details}</p>}
-                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
-                        <button type="button" onClick={() => startEditInstallation(x)} style={actionButtonStyle}><Pencil size={16} /> Modifica</button>
-                        {isAdmin && <button type="button" onClick={() => deleteInstallation(x)} disabled={saving} style={{ ...actionButtonStyle, color: '#dc2626', borderColor: '#fecaca' }}><Trash2 size={16} /> Sposta nel Cestino</button>}
+                      <strong>{x.customer_name || x.clients?.name || 'Cliente'}</strong>
+                      <p><FileText size={15} /> Ordine: {x.order_code || 'Non inserito'}</p>
+                      <p><Building2 size={15} /> {x.providers?.name || 'Provider non inserito'}</p>
+                      <p><ClipboardList size={15} /> {x.installation_type || 'Tipo non specificato'}</p>
+                      {x.antenna_placement && <p><MapPin size={15} /> Antenna: {x.antenna_placement}</p>}
+                      {x.installation_date && <p><CalendarClock size={15} /> Data: {formatDate(x.installation_date)}</p>}
+                      <span className="status">
+                        {({
+                          pending: 'Da programmare',
+                          scheduled: 'Programmato',
+                          completed: 'Completato',
+                          cancelled: 'Annullato'
+                        })[x.status] || x.status}
+                      </span>
+                      {x.extra_details && <p style={{ marginTop: 10, color: '#475569' }}>{x.extra_details}</p>}
+
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+                        <button type="button" onClick={() => startEditInstallation(x)} disabled={saving} className="add-button">
+                          <Pencil size={16} /> Modifica
+                        </button>
+                        {isAdmin && (
+                          <button type="button" onClick={() => deleteInstallation(x)} disabled={saving} className="add-button" style={{ background: '#dc2626' }}>
+                            <Trash2 size={16} /> Sposta nel Cestino
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))
@@ -1591,9 +1656,11 @@ async function restoreContract(contract) {
         padding: 12,
         borderBottom: '1px solid #e2e8f0'
       }}>
-        <strong>{installation.order_code || 'Ordine senza codice'} — {installation.customer_name || installation.clients?.name || 'Cliente non specificato'}</strong>
+        <strong>{installation.order_code || 'Ordine senza codice'} · {installation.customer_name || installation.clients?.name || 'Cliente non specificato'}</strong>
 
-        <p>Provider: {installation.providers?.name || 'Non specificato'}</p>
+        <p>
+          Cliente: {installation.clients?.name || 'Non specificato'}
+        </p>
 
         <p>
           Data: {installation.installation_date || 'Non specificata'}
