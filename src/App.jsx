@@ -1384,7 +1384,7 @@ async function restoreContract(contract) {
                            {requiresOfferChoice
                              ? selectedOfferTariff
                                ? formatMoney(selectedOfferTariff.amount)
-                               : 'Seleziona l'offerta commerciale'
+                               : "Seleziona l'offerta commerciale"
                              : chosenContractTariff
                                ? formatMoney(chosenContractTariff.amount)
                                : 'Non configurato per questo provider'}
