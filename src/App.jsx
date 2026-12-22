@@ -888,7 +888,7 @@ async function restoreContract(contract) {
    setSaving(false);
 
    if (error) {
-     alert('Errore durante l'eliminazione definitiva del contratto: ' + error.message);
+     alert("Errore durante l'eliminazione definitiva del contratto: " + error.message);
      return;
    }
 
