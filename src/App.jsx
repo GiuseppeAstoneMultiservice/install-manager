@@ -134,7 +134,7 @@ const [trashInstallations, setTrashInstallations] = useState([]);
     : automaticContractTariff;
 
 const menu = [
-  { id: 'installations', title: 'Installazioni', icon: ClipboardList, color: '#2563eb' },
+{ id: 'installations', title: 'Interventi eseguiti', icon: ClipboardList, color: '#2563eb' },
   { id: 'clients', title: 'Clienti', icon: Users, color: '#0891b2' },
   { id: 'providers', title: 'Provider', icon: Building2, color: '#7c3aed' },
   { id: 'contracts', title: 'Contratti', icon: FileText, color: '#0d9488' },
