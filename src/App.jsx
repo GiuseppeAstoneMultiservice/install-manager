@@ -1646,7 +1646,7 @@ async function restoreContract(contract) {
 </div>
 
    <div className="installation-card">
-  <h3>Installazioni ({trashInstallations.length})</h3>
+  <h3>Interventi ({trashInstallations.length})</h3>
 
   {trashInstallations.length === 0 ? (
     <p>Nessun intervento nel Cestino.</p>
