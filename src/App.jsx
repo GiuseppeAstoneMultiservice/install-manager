@@ -1196,7 +1196,7 @@ async function restoreContract(contract) {
 
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
                       <button type="submit" className="add-button" disabled={saving}>
-                        {saving ? 'Salvataggio...' : editingInstallationId ? 'Salva modifiche' : 'Salva installazione'}
+                        {saving ? 'Salvataggio...' : editingInstallationId ? 'Salva modifiche' : 'Salva intervento'}
                       </button>
                       <button type="button" onClick={resetInstallationForm} disabled={saving} style={actionButtonStyle}>Annulla</button>
                     </div>
