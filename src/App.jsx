@@ -756,7 +756,7 @@ setTrashInstallations(trashInstallationResult.data || []);
    }
 
    if (!isEditing && requiresOfferChoice && !selectedOfferTariff) {
-     alert('Seleziona l'offerta commerciale per questo provider.');
+     alert("Seleziona l'offerta commerciale per questo provider.");
      return;
    }
 
