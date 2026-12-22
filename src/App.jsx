@@ -1122,13 +1122,13 @@ async function restoreContract(contract) {
                     />
                   </div>
                   <button className="add-button" onClick={addInstallation} disabled={saving}>
-                    <Plus size={19} /> Nuova installazione
+                    <Plus size={19} /> Nuovo invervento
                   </button>
                 </div>
 
                 {showInstallationForm && (
                   <form onSubmit={saveInstallation} className="installation-card" style={{ marginBottom: 18 }}>
-                    <h3 style={{ marginTop: 0 }}>{editingInstallationId ? 'Modifica installazione' : 'Nuova installazione'}</h3>
+                    <h3 style={{ marginTop: 0 }}>{editingInstallationId ? 'Modifica installazione' : 'Nuovo intervento'}</h3>
                     <p style={{ color: '#64748b', marginTop: -6 }}>Inserisci i dati seguendo i passaggi. Il codice ordine è obbligatorio.</p>
 
                     <label style={labelStyle}>Nome cliente</label>
@@ -1210,7 +1210,7 @@ async function restoreContract(contract) {
                   <div className="empty">
                     <ClipboardList size={42} />
                     <h3>Nessuna installazione</h3>
-                    <p>Premi “Nuova installazione” per inserire la prima installazione.</p>
+                    <p>Premi “Nuovo intervento” per inserire la prima installazione.</p>
                   </div>
                 ) : (
                   installations.filter(x =>
