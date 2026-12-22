@@ -1128,7 +1128,7 @@ async function restoreContract(contract) {
 
                 {showInstallationForm && (
                   <form onSubmit={saveInstallation} className="installation-card" style={{ marginBottom: 18 }}>
-                    <h3 style={{ marginTop: 0 }}>{editingInstallationId ? 'Modifica installazione' : 'Nuovo intervento'}</h3>
+                    <h3 style={{ marginTop: 0 }}>{editingInstallationId ? 'Modifica intervento' : 'Nuovo intervento'}</h3>
                     <p style={{ color: '#64748b', marginTop: -6 }}>Inserisci i dati seguendo i passaggi. Il codice ordine è obbligatorio.</p>
 
                     <label style={labelStyle}>Nome cliente</label>
