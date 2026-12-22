@@ -252,9 +252,9 @@ const menu = [
           .eq('active', true)
           .order('name')
       : supabase
-          .from('installation_tariffs_public')
-          .select('id, provider_id, name, active')
-          .order('name');
+.from('installation_tariff_options')
+.select('id, provider_id, name')
+.order('name');
 
     const { data: installationTariffData, error: installationTariffError } =
       await installationTariffQuery;
