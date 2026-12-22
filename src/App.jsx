@@ -675,7 +675,7 @@ setTrashInstallations(trashInstallationResult.data || []);
    setSaving(false);
 
    if (error) {
-     alert('Errore durante l'eliminazione definitiva: ' + error.message);
+     alert("Errore durante l'eliminazione definitiva: " + error.message);
      return;
    }
 
