@@ -42,12 +42,6 @@ export default function App() {
 
  const [installations, setInstallations] = useState([]);
  const [installationTariffs, setInstallationTariffs] = useState([]);
- const [installationCompensations, setInstallationCompensations] = useState([]);
- const [openInstallationProvider, setOpenInstallationProvider] = useState(null);
- const [installationDateFilter, setInstallationDateFilter] = useState('all');
- const [installationSpecificDate, setInstallationSpecificDate] = useState('');
- const [installationDateFrom, setInstallationDateFrom] = useState('');
- const [installationDateTo, setInstallationDateTo] = useState('');
  const [showInstallationForm, setShowInstallationForm] = useState(false);
  const [editingInstallationId, setEditingInstallationId] = useState(null);
  const [installationCustomerName, setInstallationCustomerName] = useState('');
@@ -140,16 +134,16 @@ const [trashInstallations, setTrashInstallations] = useState([]);
    : automaticContractTariff;
 
 const menu = [
-{ id: 'installations', title: 'Interventi eseguiti', icon: ClipboardList, color: '#2563eb' },
- { id: 'clients', title: 'Clienti', icon: Users, color: '#0891b2' },
- { id: 'providers', title: 'Provider', icon: Building2, color: '#7c3aed' },
- { id: 'contracts', title: 'Contratti', icon: FileText, color: '#0d9488' },
+{ id: 'installations', title: 'Interventi eseguiti', icon: ClipboardList, color: '#e10308' },
+ { id: 'clients', title: 'Clienti', icon: Users, color: '#c90007' },
+ { id: 'providers', title: 'Provider', icon: Building2, color: '#a80008' },
+ { id: 'contracts', title: 'Contratti', icon: FileText, color: '#d11a20' },
  ...(isAdmin ? [
-   { id: 'finances', title: 'Incassi', icon: Wallet, color: '#059669' },
-   { id: 'statistics', title: 'Statistiche', icon: BarChart3, color: '#d97706' },
-   { id: 'trash', title: 'Cestino', icon: Trash2, color: '#64748b' }
+   { id: 'finances', title: 'Incassi', icon: Wallet, color: '#e10308' },
+   { id: 'statistics', title: 'Statistiche', icon: BarChart3, color: '#b90006' },
+   { id: 'trash', title: 'Cestino', icon: Trash2, color: '#777777' }
  ] : []),
- { id: 'settings', title: 'Impostazioni', icon: Settings, color: '#64748b' }
+ { id: 'settings', title: 'Impostazioni', icon: Settings, color: '#777777' }
 ];
 
  const current = menu.find(item => item.id === page);
@@ -189,7 +183,6 @@ const menu = [
    if (!user) {
      setProfile(null);
      setInstallations([]);
-     setInstallationCompensations([]);
      setClients([]);
      setProviders([]);
      setContracts([]);
@@ -221,7 +214,7 @@ const menu = [
        await Promise.all([
          supabase
 .from('installations')
-.select('id, provider_id, order_code, customer_name, antenna_placement, extra_details, installation_type, installation_tariff_id, installation_date, created_at, address, status, notes, clients(name), providers(name)')
+.select('id, provider_id, order_code, customer_name, antenna_placement, extra_details, installation_type, installation_tariff_id, installation_date, address, status, notes, clients(name), providers(name)')
 .is('deleted_at', null)
 .order('created_at', { ascending: false }),
         supabase
@@ -272,23 +265,6 @@ const menu = [
    }
 
    setInstallationTariffs(installationTariffData || []);
-
-   if (profileData.role === 'admin') {
-     const { data: installationCompensationData, error: installationCompensationError } =
-       await supabase
-         .from('installation_compensations')
-         .select('id, installation_id, tariff_id, amount');
-
-     if (installationCompensationError) {
-       setError('Errore compensi interventi: ' + installationCompensationError.message);
-       return;
-     }
-
-     setInstallationCompensations(installationCompensationData || []);
-   } else {
-     setInstallationCompensations([]);
-   }
-
 const contractResult = profileData.role === 'admin'
  ? await supabase
      .from('contracts')
@@ -922,7 +898,7 @@ async function restoreContract(contract) {
 
  function getContractStatus(date) {
    if (!date) {
-     return { label: 'Attivo · Senza scadenza', color: '#059669' };
+     return { label: 'Attivo · Senza scadenza', color: '#e10308' };
    }
 
    const today = new Date();
@@ -934,91 +910,23 @@ async function restoreContract(contract) {
    );
 
    if (days < 0) {
-     return { label: 'Scaduto', color: '#dc2626' };
+     return { label: 'Scaduto', color: '#b90006' };
    }
 
    if (days <= 30) {
      return {
        label: days === 0 ? 'Scade oggi' : `In scadenza · ${days} giorni`,
-       color: '#d97706'
+       color: '#b90006'
      };
    }
 
-   return { label: 'Attivo', color: '#059669' };
+   return { label: 'Attivo', color: '#e10308' };
  }
 
  function formatDate(date) {
    if (!date) return 'Senza scadenza';
    return new Date(date + 'T00:00:00').toLocaleDateString('it-IT');
  }
-
- function getRomeDateString(value) {
-   if (!value) return '';
-   if (/^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
-   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(value));
- }
-
- function getInstallationDate(installation) {
-   return installation.installation_date || getRomeDateString(installation.created_at);
- }
-
- const todayRome = getRomeDateString(new Date().toISOString());
- const todayDate = new Date(todayRome + 'T00:00:00');
- const sevenDaysAgo = new Date(todayDate);
- sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
- const thirtyDaysAgo = new Date(todayDate);
- thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29);
- const sevenDaysStart = getRomeDateString(sevenDaysAgo.toISOString());
- const thirtyDaysStart = getRomeDateString(thirtyDaysAgo.toISOString());
- const monthStart = todayRome.slice(0, 7) + '-01';
-
- const filteredInstallations = installations
-   .filter(installation => {
-     const searchableText = `${installation.customer_name || installation.clients?.name || ''} ${installation.order_code || ''} ${installation.providers?.name || ''} ${installation.installation_type || ''}`.toLowerCase();
-     if (!searchableText.includes(search.trim().toLowerCase())) return false;
-
-     const itemDate = getInstallationDate(installation);
-     if (installationDateFilter === 'all') return true;
-     if (installationDateFilter === 'today') return itemDate === todayRome;
-     if (installationDateFilter === 'specific') return !installationSpecificDate || itemDate === installationSpecificDate;
-     if (installationDateFilter === '7days') return itemDate >= sevenDaysStart && itemDate <= todayRome;
-     if (installationDateFilter === '30days') return itemDate >= thirtyDaysStart && itemDate <= todayRome;
-     if (installationDateFilter === 'month') return itemDate >= monthStart && itemDate <= todayRome;
-     if (installationDateFilter === 'custom') {
-       if (installationDateFrom && itemDate < installationDateFrom) return false;
-       if (installationDateTo && itemDate > installationDateTo) return false;
-       return true;
-     }
-     return true;
-   })
-   .sort((a, b) => {
-     const dateA = getInstallationDate(a);
-     const dateB = getInstallationDate(b);
-     if (dateA !== dateB) return dateB.localeCompare(dateA);
-     return String(b.created_at || '').localeCompare(String(a.created_at || ''));
-   });
-
- const installationProviderGroups = [
-   ...providers.map(provider => ({
-     id: provider.id,
-     name: provider.name,
-     items: filteredInstallations.filter(item => item.provider_id === provider.id)
-   })),
-   {
-     id: 'unassigned',
-     name: 'Provider non assegnato',
-     items: filteredInstallations.filter(item => !item.provider_id)
-   }
- ].filter(group => group.items.length > 0);
-
- function getInstallationCompensation(installation) {
-   if (!isAdmin) return null;
-   return installationCompensations.find(item => item.installation_id === installation.id) || null;
- }
-
- const totalFilteredInstallationCompensation = isAdmin
-   ? filteredInstallations.reduce((total, item) => total + Number(getInstallationCompensation(item)?.amount || 0), 0)
-   : 0;
 
  function renderContractCard(contract) {
    const status = getContractStatus(contract.expiration_date);
@@ -1082,7 +990,7 @@ async function restoreContract(contract) {
              disabled={saving}
              style={{
                ...actionButtonStyle,
-               color: '#dc2626',
+               color: '#b90006',
                borderColor: '#fecaca'
              }}
            >
@@ -1109,7 +1017,7 @@ async function restoreContract(contract) {
        <form onSubmit={login} style={loginCardStyle}>
          <div style={{ fontSize: 32, marginBottom: 12 }}>?</div>
          <h1 style={{ margin: 0 }}>INSTALL MANAGER</h1>
-         <p style={{ color: '#64748b' }}>Giuseppe Astone Multiservice</p>
+         <p style={{ color: '#777777' }}>Giuseppe Astone Multiservice</p>
 
          <label style={labelStyle}>Email</label>
          <input
@@ -1131,7 +1039,7 @@ async function restoreContract(contract) {
            required
          />
 
-         {loginError && <p style={{ color: '#dc2626' }}>{loginError}</p>}
+         {loginError && <p style={{ color: '#b90006' }}>{loginError}</p>}
 
          <button type="submit" style={primaryButtonStyle}>
            Accedi
@@ -1143,10 +1051,65 @@ async function restoreContract(contract) {
 
  return (
    <div className="app">
+     <style>{`
+       :root { color-scheme: light; }
+       * { box-sizing: border-box; }
+       body { margin: 0; background: #f5f5f6; color: #242424; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+       .app { min-height: 100vh; background: #f5f5f6; color: #242424; }
+       .header { min-height: 82px; padding: 12px clamp(16px, 4vw, 56px); display:flex; align-items:center; justify-content:space-between; gap:18px; background:#e10308; color:#fff; box-shadow:0 4px 18px rgba(120,0,0,.16); }
+       .brand-lockup { display:flex; align-items:center; gap:18px; min-width:0; }
+       .company-logo { display:block; width: clamp(130px, 17vw, 205px); height:auto; max-height:68px; object-fit:contain; }
+       .brand-copy { border-left:1px solid rgba(255,255,255,.42); padding-left:17px; }
+       .brand { color:#fff !important; font-size:clamp(17px,2vw,22px); font-weight:900; letter-spacing:.08em; }
+       .subtitle { color:rgba(255,255,255,.88) !important; font-size:11px; font-weight:700; letter-spacing:.13em; margin-top:4px; }
+       .main { width:min(1200px, calc(100% - 32px)); margin:0 auto; padding:30px 0 42px; }
+       .welcome { background:linear-gradient(135deg,#fff 0%,#fff 72%,#fff4f4 100%); border:1px solid #f0d7d8; border-left:5px solid #e10308; border-radius:20px; padding:25px 28px; margin-bottom:26px; box-shadow:0 8px 26px rgba(30,20,20,.045); }
+       .welcome h1 { color:#252525; margin:7px 0; font-size:clamp(26px,4vw,36px); }
+       .welcome p,.eyebrow { color:#777; }
+       .section-title { color:#292929; font-size:18px; font-weight:800; margin:22px 0 14px; }
+       .menu-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:15px; }
+       .menu-card { display:flex; align-items:center; gap:14px; width:100%; min-height:88px; padding:17px; text-align:left; border:1px solid #e8e8e8; border-radius:17px; background:#fff; color:#292929; box-shadow:0 5px 18px rgba(20,20,20,.045); cursor:pointer; transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
+       .menu-card:hover { transform:translateY(-2px); border-color:#efb5b7; box-shadow:0 9px 22px rgba(140,0,0,.09); }
+       .menu-icon { flex:0 0 48px; width:48px; height:48px; display:grid; place-items:center; border-radius:14px; background:#e10308 !important; }
+       .menu-label { flex:1; font-weight:750; font-size:15px; }
+       .menu-arrow { color:#e10308; font-size:22px; font-weight:800; }
+       .summary { margin-top:22px; padding:22px 24px; border-radius:18px; background:#fff; border:1px solid #eee; box-shadow:0 5px 18px rgba(20,20,20,.04); }
+       .summary-label { color:#e10308; font-size:12px; font-weight:900; letter-spacing:.12em; }
+       .summary-number { color:#222; font-size:34px; font-weight:900; margin-top:6px; }
+       .summary-text { color:#777; }
+       .back-button,.add-button,button[type="submit"] { display:inline-flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:11px; padding:11px 16px; background:#e10308; color:#fff; font-weight:750; cursor:pointer; box-shadow:0 4px 10px rgba(225,3,8,.13); }
+       .back-button { background:#fff; color:#b90006; border:1px solid #f0c7c8; box-shadow:none; margin-bottom:16px; }
+       .add-button:hover,button[type="submit"]:hover { background:#bd0006 !important; }
+       button:disabled { opacity:.58; cursor:not-allowed; }
+       .installation-card,.empty { background:#fff !important; border:1px solid #e9e9e9 !important; border-radius:17px !important; padding:19px !important; margin:14px 0; box-shadow:0 5px 18px rgba(20,20,20,.045); color:#292929; }
+       .installation-card strong { color:#292929; }
+       .installation-card p { color:#666; }
+       .toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:16px 0; }
+       .search-box { flex:1; min-width:220px; display:flex; align-items:center; gap:9px; background:#fff; border:1px solid #e2e2e2; border-radius:12px; padding:0 13px; }
+       .search-box input { flex:1; min-width:0; border:0; outline:0; padding:13px 0; background:transparent; color:#222; }
+       input,select,textarea { accent-color:#e10308; }
+       input:focus,select:focus,textarea:focus { outline:2px solid rgba(225,3,8,.18); border-color:#e10308 !important; }
+       .status { display:inline-flex; padding:6px 10px; border-radius:999px; background:#fff0f0; color:#b90006; font-size:12px; font-weight:800; }
+       .empty { text-align:center; color:#777; padding:35px 20px !important; }
+       footer { color:#888; text-align:center; padding:20px 12px; font-size:12px; }
+       @media(max-width:600px) {
+         .header { min-height:70px; padding:10px 14px; }
+         .company-logo { width:104px; }
+         .brand-copy { padding-left:10px; }
+         .brand { font-size:14px; }
+         .subtitle { font-size:9px; }
+         .main { width:calc(100% - 24px); padding-top:20px; }
+         .menu-grid { grid-template-columns:1fr; }
+         .menu-card { min-height:76px; }
+       }
+     `}</style>
      <header className="header">
-       <div>
-         <div className="brand">INSTALL MANAGER</div>
-         <div className="subtitle">Giuseppe Astone Multiservice</div>
+       <div className="brand-lockup">
+         <img src="/logo-azienda.png" alt="Giuseppe Astone Multiservice" className="company-logo" />
+         <div className="brand-copy">
+           <div className="brand">INSTALL MANAGER</div>
+           <div className="subtitle">GESTIONALE AZIENDALE</div>
+         </div>
        </div>
        <button onClick={logout} title="Esci" style={logoutStyle}>
          <LogOut size={20} />
@@ -1197,7 +1160,7 @@ async function restoreContract(contract) {
            <h1>{current?.title || page}</h1>
 
            {error && (
-             <div style={{ color: '#b91c1c', marginBottom: 16 }}>
+             <div style={{ color: '#b90006', marginBottom: 16 }}>
                {error}
              </div>
            )}
@@ -1221,7 +1184,7 @@ async function restoreContract(contract) {
                {showInstallationForm && (
                  <form onSubmit={saveInstallation} className="installation-card" style={{ marginBottom: 18 }}>
                    <h3 style={{ marginTop: 0 }}>{editingInstallationId ? 'Modifica intervento' : 'Nuovo intervento'}</h3>
-                   <p style={{ color: '#64748b', marginTop: -6 }}>Inserisci i dati seguendo i passaggi. Il codice ordine è obbligatorio.</p>
+                   <p style={{ color: '#777777', marginTop: -6 }}>Inserisci i dati seguendo i passaggi. Il codice ordine è obbligatorio.</p>
 
                    <label style={labelStyle}>Nome cliente</label>
                    <input style={inputStyle} value={installationCustomerName} onChange={e => setInstallationCustomerName(e.target.value)} placeholder="Nome e cognome cliente" required />
@@ -1281,7 +1244,7 @@ async function restoreContract(contract) {
                    <textarea style={{ ...inputStyle, minHeight: 90, resize: 'vertical' }} value={installationNotes} onChange={e => setInstallationNotes(e.target.value)} placeholder="Descrivi eventuali lavorazioni particolari..." />
 
                    {isAdmin && installationTariffs.find(t => t.id === installationTariffId) && (
-                     <p style={{ color: '#475569', fontWeight: 700 }}>
+                     <p style={{ color: '#5f5f5f', fontWeight: 700 }}>
                        Compenso base previsto: {formatMoney(installationTariffs.find(t => t.id === installationTariffId).amount)}
                      </p>
                    )}
@@ -1295,123 +1258,49 @@ async function restoreContract(contract) {
                  </form>
                )}
 
-               <section className="installation-card" style={{ marginBottom: 16 }}>
-                 <label style={{ ...labelStyle, marginTop: 0 }}>Filtra per data</label>
-                 <select
-                   style={inputStyle}
-                   value={installationDateFilter}
-                   onChange={e => setInstallationDateFilter(e.target.value)}
-                 >
-                   <option value="all">Tutte le date</option>
-                   <option value="today">Oggi</option>
-                   <option value="specific">Giorno specifico</option>
-                   <option value="7days">Ultimi 7 giorni</option>
-                   <option value="30days">Ultimi 30 giorni</option>
-                   <option value="month">Questo mese</option>
-                   <option value="custom">Intervallo personalizzato</option>
-                 </select>
-
-                 {installationDateFilter === 'specific' && (
-                   <>
-                     <label style={labelStyle}>Seleziona il giorno</label>
-                     <input style={inputStyle} type="date" value={installationSpecificDate} onChange={e => setInstallationSpecificDate(e.target.value)} />
-                   </>
-                 )}
-
-                 {installationDateFilter === 'custom' && (
-                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-                     <div>
-                       <label style={labelStyle}>Dal giorno</label>
-                       <input style={inputStyle} type="date" value={installationDateFrom} onChange={e => setInstallationDateFrom(e.target.value)} />
-                     </div>
-                     <div>
-                       <label style={labelStyle}>Al giorno</label>
-                       <input style={inputStyle} type="date" value={installationDateTo} onChange={e => setInstallationDateTo(e.target.value)} />
-                     </div>
-                   </div>
-                 )}
-               </section>
-
-               {isAdmin && (
-                 <section className="installation-card" style={{ marginBottom: 16, border: '2px solid #a7f3d0' }}>
-                   <div style={{ color: '#64748b', fontSize: 12, fontWeight: 800, letterSpacing: 0.6 }}>TOTALE COMPENSI MATURATI</div>
-                   <div style={{ fontSize: 28, fontWeight: 900, color: '#047857', marginTop: 6 }}>{formatMoney(totalFilteredInstallationCompensation)}</div>
-                   <div style={{ color: '#64748b', fontSize: 13, marginTop: 4 }}>Calcolato sugli interventi mostrati dai filtri attuali.</div>
-                 </section>
-               )}
-
-               {filteredInstallations.length === 0 ? (
+               {installations.filter(x =>
+                 `${x.customer_name || x.clients?.name || ''} ${x.order_code || ''} ${x.providers?.name || ''} ${x.installation_type || ''}`
+                   .toLowerCase().includes(search.toLowerCase())
+               ).length === 0 ? (
                  <div className="empty">
                    <ClipboardList size={42} />
                    <h3>Nessun intervento</h3>
-                   <p>Non ci sono interventi corrispondenti alla ricerca e ai filtri selezionati.</p>
+                   <p>Premi "Nuovo intervento" per inserire la prima installazione.</p>
                  </div>
                ) : (
-                 installationProviderGroups.map(group => {
-                   const isOpen = openInstallationProvider === group.id;
-                   const groupTotal = isAdmin
-                     ? group.items.reduce((total, item) => total + Number(getInstallationCompensation(item)?.amount || 0), 0)
-                     : 0;
+                 installations.filter(x =>
+                   `${x.customer_name || x.clients?.name || ''} ${x.order_code || ''} ${x.providers?.name || ''} ${x.installation_type || ''}`
+                     .toLowerCase().includes(search.toLowerCase())
+                 ).map(x => (
+                   <div className="installation-card" key={x.id}>
+                     <strong>{x.customer_name || x.clients?.name || 'Cliente'}</strong>
+                     <p><FileText size={15} /> Ordine: {x.order_code || 'Non inserito'}</p>
+                     <p><Building2 size={15} /> {x.providers?.name || 'Provider non inserito'}</p>
+                     <p><ClipboardList size={15} /> {x.installation_type || 'Tipo non specificato'}</p>
+                     {x.antenna_placement && <p><MapPin size={15} /> Antenna: {x.antenna_placement}</p>}
+                     {x.installation_date && <p><CalendarClock size={15} /> Data: {formatDate(x.installation_date)}</p>}
+                     <span className="status">
+                       {({
+                         pending: 'Da programmare',
+                         scheduled: 'Programmato',
+                         completed: 'Completato',
+                         cancelled: 'Annullato'
+                       })[x.status] || x.status}
+                     </span>
+                     {x.extra_details && <p style={{ marginTop: 10, color: '#5f5f5f' }}>{x.extra_details}</p>}
 
-                   return (
-                     <section key={group.id} style={{ marginBottom: 13, border: '1px solid #cbd5e1', borderRadius: 14, overflow: 'hidden', background: 'white' }}>
-                       <button
-                         type="button"
-                         onClick={() => setOpenInstallationProvider(isOpen ? null : group.id)}
-                         style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 16, border: 0, background: isOpen ? '#eff6ff' : 'white', cursor: 'pointer', textAlign: 'left' }}
-                       >
-                         <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                           <Building2 size={21} />
-                           <strong>{group.name}</strong>
-                           <span style={{ background: '#e2e8f0', borderRadius: 20, padding: '3px 9px', fontSize: 12 }}>{group.items.length}</span>
-                         </span>
-                         <span style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
-                           {isAdmin && <strong style={{ color: '#047857' }}>{formatMoney(groupTotal)}</strong>}
-                           {isOpen ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
-                         </span>
+                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+                       <button type="button" onClick={() => startEditInstallation(x)} disabled={saving} className="add-button">
+                         <Pencil size={16} /> Modifica
                        </button>
-
-                       {isOpen && (
-                         <div style={{ padding: '0 12px 12px' }}>
-                           {group.items.map(x => {
-                             const compensation = getInstallationCompensation(x);
-                             const displayDate = getInstallationDate(x);
-                             return (
-                               <div className="installation-card" key={x.id} style={{ marginTop: 10 }}>
-                                 <strong>{x.customer_name || x.clients?.name || 'Cliente'}</strong>
-                                 <p><FileText size={15} /> Ordine: {x.order_code || 'Non inserito'}</p>
-                                 <p><Building2 size={15} /> {x.providers?.name || 'Provider non inserito'}</p>
-                                 <p><ClipboardList size={15} /> {x.installation_type || 'Tipo non specificato'}</p>
-                                 {x.antenna_placement && <p><MapPin size={15} /> Antenna: {x.antenna_placement}</p>}
-                                 {displayDate && <p><CalendarClock size={15} /> Data: {formatDate(displayDate)}</p>}
-                                 <span className="status">
-                                   {({ pending: 'Da programmare', scheduled: 'Programmato', completed: 'Completato', cancelled: 'Annullato' })[x.status] || x.status}
-                                 </span>
-                                 {isAdmin && (
-                                   <p style={{ marginTop: 10, color: compensation ? '#047857' : '#b45309', fontWeight: 700 }}>
-                                     <Wallet size={15} /> Compenso maturato: {compensation ? formatMoney(compensation.amount) : 'Non configurato'}
-                                   </p>
-                                 )}
-                                 {x.extra_details && <p style={{ marginTop: 10, color: '#475569' }}>{x.extra_details}</p>}
-
-                                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
-                                   <button type="button" onClick={() => startEditInstallation(x)} disabled={saving} className="add-button">
-                                     <Pencil size={16} /> Modifica
-                                   </button>
-                                   {isAdmin && (
-                                     <button type="button" onClick={() => deleteInstallation(x)} disabled={saving} className="add-button" style={{ background: '#dc2626' }}>
-                                       <Trash2 size={16} /> Sposta nel Cestino
-                                     </button>
-                                   )}
-                                 </div>
-                               </div>
-                             );
-                           })}
-                         </div>
+                       {isAdmin && (
+                         <button type="button" onClick={() => deleteInstallation(x)} disabled={saving} className="add-button" style={{ background: '#b90006' }}>
+                           <Trash2 size={16} /> Sposta nel Cestino
+                         </button>
                        )}
-                     </section>
-                   );
-                 })
+                     </div>
+                   </div>
+                 ))
                )}
              </>
            )}
@@ -1430,7 +1319,7 @@ async function restoreContract(contract) {
            type="button"
            onClick={() => deleteClient(c)}
            className="add-button"
-           style={{ marginTop: 10, background: '#dc2626' }}
+           style={{ marginTop: 10, background: '#b90006' }}
          >
            <Trash2 size={16} /> Sposta nel Cestino
          </button>
@@ -1487,11 +1376,11 @@ async function restoreContract(contract) {
                      <div style={{
                        padding: 14,
                        borderRadius: 10,
-                       background: '#f1f5f9',
+                       background: '#f5f5f6',
                        marginBottom: 14
                      }}>
                        <strong>Provider:</strong> {selectedContractProvider?.name || 'Non assegnato'}
-                       <p style={{ marginBottom: 0, fontSize: 13, color: '#64748b' }}>
+                       <p style={{ marginBottom: 0, fontSize: 13, color: '#777777' }}>
                          Il provider e il compenso storico non possono essere modificati.
                        </p>
                      </div>
@@ -1531,7 +1420,7 @@ async function restoreContract(contract) {
                            </select>
 
                            {selectedProviderContractTariffs.length === 0 && (
-                             <p style={{ color: '#b91c1c' }}>
+                             <p style={{ color: '#b90006' }}>
                                Non risultano offerte configurate per questo provider.
                              </p>
                            )}
@@ -1543,7 +1432,7 @@ async function restoreContract(contract) {
                            marginTop: 14,
                            padding: 14,
                            borderRadius: 10,
-                           background: '#f1f5f9',
+                           background: '#f5f5f6',
                            color: '#1e293b'
                          }}>
                            <strong>Compenso previsto:</strong>{' '}
@@ -1620,8 +1509,8 @@ async function restoreContract(contract) {
                    <label style={labelStyle}>Data di scadenza</label>
                    <div style={{
                      ...inputStyle,
-                     background: '#f1f5f9',
-                     color: '#334155',
+                     background: '#f5f5f6',
+                     color: '#3f3f3f',
                      minHeight: 46,
                      display: 'flex',
                      alignItems: 'center'
@@ -1694,9 +1583,9 @@ async function restoreContract(contract) {
                              alignItems: 'center',
                              justifyContent: 'space-between',
                              padding: 16,
-                             border: '1px solid #cbd5e1',
+                             border: '1px solid #dedede',
                              borderRadius: 12,
-                             background: isOpen ? '#e0f2fe' : 'white',
+                             background: isOpen ? '#fff0f0' : 'white',
                              cursor: 'pointer',
                              textAlign: 'left',
                              fontSize: 16,
@@ -1708,7 +1597,7 @@ async function restoreContract(contract) {
                              <Building2 size={21} />
                              {group.name}
                              <span style={{
-                               background: '#e2e8f0',
+                               background: '#e7e7e7',
                                borderRadius: 20,
                                padding: '3px 9px',
                                fontSize: 12
@@ -1744,7 +1633,7 @@ async function restoreContract(contract) {
    trashContracts.map(contract => (
      <div key={contract.id} style={{
        padding: 12,
-       borderBottom: '1px solid #e2e8f0'
+       borderBottom: '1px solid #e7e7e7'
      }}>
        <strong>
          {contract.first_name} {contract.last_name}
@@ -1765,7 +1654,7 @@ async function restoreContract(contract) {
          onClick={() => permanentlyDeleteContract(contract)}
          disabled={saving}
          className="add-button"
-         style={{ marginTop: 8, background: '#dc2626' }}
+         style={{ marginTop: 8, background: '#b90006' }}
        >
          Elimina definitivamente
        </button>
@@ -1783,7 +1672,7 @@ async function restoreContract(contract) {
    trashClients.map(client => (
      <div key={client.id} style={{
        padding: 12,
-       borderBottom: '1px solid #e2e8f0'
+       borderBottom: '1px solid #e7e7e7'
      }}>
        <strong>{client.name}</strong>
 
@@ -1802,7 +1691,7 @@ async function restoreContract(contract) {
          onClick={() => permanentlyDeleteClient(client)}
          disabled={saving}
          className="add-button"
-         style={{ marginTop: 8, background: '#dc2626' }}
+         style={{ marginTop: 8, background: '#b90006' }}
        >
          Elimina definitivamente
        </button>
@@ -1820,7 +1709,7 @@ async function restoreContract(contract) {
    trashInstallations.map(installation => (
      <div key={installation.id} style={{
        padding: 12,
-       borderBottom: '1px solid #e2e8f0'
+       borderBottom: '1px solid #e7e7e7'
      }}>
        <strong>{installation.order_code || 'Ordine senza codice'} · {installation.customer_name || installation.clients?.name || 'Cliente non specificato'}</strong>
 
@@ -1845,7 +1734,7 @@ async function restoreContract(contract) {
          onClick={() => permanentlyDeleteInstallation(installation)}
          disabled={saving}
          className="add-button"
-         style={{ marginTop: 8, background: '#dc2626' }}
+         style={{ marginTop: 8, background: '#b90006' }}
        >
          Elimina definitivamente
        </button>
@@ -1956,7 +1845,7 @@ async function restoreContract(contract) {
      }}>
        <div>
          <div style={{
-           color: '#64748b',
+           color: '#777777',
            fontSize: 12,
            fontWeight: 800,
            letterSpacing: 1
@@ -1966,7 +1855,7 @@ async function restoreContract(contract) {
          <div style={{
            fontSize: 24,
            fontWeight: 800,
-           color: '#0f172a',
+           color: '#242424',
            marginTop: 4
          }}>
            I tuoi compensi
@@ -1978,7 +1867,7 @@ async function restoreContract(contract) {
          alignItems: 'center',
          gap: 8,
          background: 'white',
-         border: '1px solid #e2e8f0',
+         border: '1px solid #e7e7e7',
          padding: 5,
          borderRadius: 12
        }}>
@@ -1997,7 +1886,7 @@ async function restoreContract(contract) {
            minWidth: 48,
            textAlign: 'center',
            fontSize: 17,
-           color: '#0f172a'
+           color: '#242424'
          }}>
            {financeYear}
          </strong>
@@ -2021,7 +1910,7 @@ async function restoreContract(contract) {
        overflow: 'hidden',
        padding: 25,
        borderRadius: 22,
-       background: 'linear-gradient(135deg, #064e3b 0%, #047857 55%, #059669 100%)',
+       background: 'linear-gradient(135deg, #b90006 0%, #d00008 55%, #e10308 100%)',
        color: 'white',
        marginBottom: 20,
        boxShadow: '0 12px 30px rgba(5, 150, 105, 0.18)'
@@ -2046,7 +1935,7 @@ async function restoreContract(contract) {
            gap: 8,
            fontSize: 13,
            fontWeight: 700,
-           color: '#d1fae5'
+           color: '#ffe5e5'
          }}>
            <Wallet size={18} />
            {isCurrentMonth ? 'INCASSI DEL MESE CORRENTE' : 'RIEPILOGO DEL MESE'}
@@ -2054,7 +1943,7 @@ async function restoreContract(contract) {
 
          <div style={{
            fontSize: 15,
-           color: '#d1fae5',
+           color: '#ffe5e5',
            marginTop: 12
          }}>
            {selectedMonthData?.month} {financeYear}
@@ -2082,7 +1971,7 @@ async function restoreContract(contract) {
              <div style={{ fontSize: 24, fontWeight: 800 }}>
                {selectedContracts.length}
              </div>
-             <div style={{ fontSize: 12, color: '#d1fae5' }}>
+             <div style={{ fontSize: 12, color: '#ffe5e5' }}>
                Contratti inseriti
              </div>
            </div>
@@ -2091,7 +1980,7 @@ async function restoreContract(contract) {
              <div style={{ fontSize: 24, fontWeight: 800 }}>
                {selectedMonthCompensated}
              </div>
-             <div style={{ fontSize: 12, color: '#d1fae5' }}>
+             <div style={{ fontSize: 12, color: '#ffe5e5' }}>
                Con compenso
              </div>
            </div>
@@ -2100,7 +1989,7 @@ async function restoreContract(contract) {
              <div style={{ fontSize: 24, fontWeight: 800 }}>
                {selectedContracts.length - selectedMonthCompensated}
              </div>
-             <div style={{ fontSize: 12, color: '#d1fae5' }}>
+             <div style={{ fontSize: 12, color: '#ffe5e5' }}>
                Da configurare
              </div>
            </div>
@@ -2119,13 +2008,13 @@ async function restoreContract(contract) {
          <h3 style={{
            margin: 0,
            fontSize: 17,
-           color: '#0f172a'
+           color: '#242424'
          }}>
            Andamento mensile
          </h3>
          <span style={{
            fontSize: 12,
-           color: '#64748b'
+           color: '#777777'
          }}>
            Seleziona un mese
          </span>
@@ -2157,9 +2046,9 @@ async function restoreContract(contract) {
                  padding: '13px 11px',
                  borderRadius: 13,
                  border: isSelected
-                   ? '2px solid #059669'
-                   : '1px solid #e2e8f0',
-                 background: isSelected ? '#ecfdf5' : 'white',
+                   ? '2px solid #e10308'
+                   : '1px solid #e7e7e7',
+                 background: isSelected ? '#fff0f0' : 'white',
                  cursor: 'pointer',
                  minWidth: 0,
                  boxShadow: isSelected
@@ -2175,7 +2064,7 @@ async function restoreContract(contract) {
                }}>
                  <strong style={{
                    fontSize: 13,
-                   color: isSelected ? '#047857' : '#334155'
+                   color: isSelected ? '#d00008' : '#3f3f3f'
                  }}>
                    {item.month.slice(0, 3)}
                  </strong>
@@ -2185,7 +2074,7 @@ async function restoreContract(contract) {
                      width: 7,
                      height: 7,
                      borderRadius: 10,
-                     background: '#059669',
+                     background: '#e10308',
                      flexShrink: 0
                    }} />
                  )}
@@ -2194,7 +2083,7 @@ async function restoreContract(contract) {
                <div style={{
                  fontSize: 14,
                  fontWeight: 800,
-                 color: item.total > 0 ? '#059669' : '#64748b',
+                 color: item.total > 0 ? '#e10308' : '#777777',
                  marginTop: 9,
                  overflowWrap: 'anywhere'
                }}>
@@ -2225,13 +2114,13 @@ async function restoreContract(contract) {
          <h3 style={{
            margin: 0,
            fontSize: 18,
-           color: '#0f172a'
+           color: '#242424'
          }}>
            Compensi per provider
          </h3>
          <span style={{
            fontSize: 12,
-           color: '#64748b'
+           color: '#777777'
          }}>
            {providerGroups.length} provider
          </span>
@@ -2243,14 +2132,14 @@ async function restoreContract(contract) {
            padding: '35px 20px',
            borderRadius: 18,
            background: 'white',
-           border: '1px solid #e2e8f0'
+           border: '1px solid #e7e7e7'
          }}>
            <div style={{
              width: 55,
              height: 55,
              borderRadius: 17,
-             background: '#ecfdf5',
-             color: '#059669',
+             background: '#fff0f0',
+             color: '#e10308',
              display: 'flex',
              alignItems: 'center',
              justifyContent: 'center',
@@ -2258,7 +2147,7 @@ async function restoreContract(contract) {
            }}>
              <Wallet size={27} />
            </div>
-           <strong style={{ color: '#334155' }}>
+           <strong style={{ color: '#3f3f3f' }}>
              Nessun contratto questo mese
            </strong>
            <p style={{
@@ -2291,7 +2180,7 @@ async function restoreContract(contract) {
                background: 'white',
                border: isOpen
                  ? '1px solid #a7f3d0'
-                 : '1px solid #e2e8f0',
+                 : '1px solid #e7e7e7',
                borderRadius: 16,
                marginBottom: 11,
                overflow: 'hidden',
@@ -2310,7 +2199,7 @@ async function restoreContract(contract) {
                    gap: 12,
                    padding: 17,
                    border: 0,
-                   background: isOpen ? '#f0fdf4' : 'white',
+                   background: isOpen ? '#fff0f0' : 'white',
                    cursor: 'pointer',
                    textAlign: 'left'
                  }}
@@ -2326,8 +2215,8 @@ async function restoreContract(contract) {
                      height: 43,
                      flexShrink: 0,
                      borderRadius: 13,
-                     background: '#ecfdf5',
-                     color: '#059669',
+                     background: '#fff0f0',
+                     color: '#e10308',
                      display: 'flex',
                      alignItems: 'center',
                      justifyContent: 'center'
@@ -2361,7 +2250,7 @@ async function restoreContract(contract) {
                    <strong style={{
                      display: 'block',
                      fontSize: 16,
-                     color: '#059669'
+                     color: '#e10308'
                    }}>
                      {formatMoney(groupTotal)}
                    </strong>
@@ -2397,7 +2286,7 @@ async function restoreContract(contract) {
                            marginTop: 9,
                            borderRadius: 12,
                            background: 'white',
-                           border: '1px solid #e2e8f0'
+                           border: '1px solid #e7e7e7'
                          }}
                        >
                          <strong style={{
@@ -2413,7 +2302,7 @@ async function restoreContract(contract) {
                            flexWrap: 'wrap',
                            gap: 12,
                            marginTop: 9,
-                           color: '#64748b',
+                           color: '#777777',
                            fontSize: 12
                          }}>
                            <span>
@@ -2443,16 +2332,16 @@ async function restoreContract(contract) {
                            gap: 10,
                            marginTop: 13,
                            paddingTop: 11,
-                           borderTop: '1px solid #f1f5f9'
+                           borderTop: '1px solid #f5f5f6'
                          }}>
                            <span style={{
-                             color: '#64748b',
+                             color: '#777777',
                              fontSize: 13
                            }}>
                              Compenso
                            </span>
                            <strong style={{
-                             color: compensation ? '#059669' : '#d97706',
+                             color: compensation ? '#e10308' : '#b90006',
                              fontSize: 16
                            }}>
                              {compensation
@@ -2517,7 +2406,7 @@ const loginStyle = {
  display: 'flex',
  alignItems: 'center',
  justifyContent: 'center',
- background: '#f1f5f9',
+ background: '#f5f5f6',
  padding: 20,
  fontFamily: 'Arial, sans-serif'
 };
@@ -2542,7 +2431,7 @@ const labelStyle = {
 const inputStyle = {
  width: '100%',
  padding: 13,
- border: '1px solid #cbd5e1',
+ border: '1px solid #dedede',
  borderRadius: 9,
  boxSizing: 'border-box',
  fontSize: 16,
@@ -2555,7 +2444,7 @@ const primaryButtonStyle = {
  marginTop: 22,
  border: 0,
  borderRadius: 9,
- background: '#2563eb',
+ background: '#e10308',
  color: 'white',
  fontWeight: 700,
  fontSize: 16,
@@ -2582,10 +2471,10 @@ const actionButtonStyle = {
  justifyContent: 'center',
  gap: 7,
  padding: '9px 13px',
- border: '1px solid #cbd5e1',
+ border: '1px solid #dedede',
  borderRadius: 8,
  background: 'white',
- color: '#334155',
+ color: '#3f3f3f',
  fontWeight: 600,
  cursor: 'pointer'
 };
@@ -2596,9 +2485,9 @@ const yearButtonStyle = {
  display: 'flex',
  alignItems: 'center',
  justifyContent: 'center',
- border: '1px solid #cbd5e1',
+ border: '1px solid #dedede',
  borderRadius: 9,
  background: 'white',
- color: '#334155',
+ color: '#3f3f3f',
  cursor: 'pointer'
 };
