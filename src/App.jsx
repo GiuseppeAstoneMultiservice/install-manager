@@ -38,6 +38,8 @@ export default function App() {
  const [email, setEmail] = useState('');
  const [password, setPassword] = useState('');
  const [loginError, setLoginError] = useState('');
+ const [employees, setEmployees] = useState([]);
+ const [employeeBusy, setEmployeeBusy] = useState(false);
  const [page, setPage] = useState('home');
 
  const [installations, setInstallations] = useState([]);
@@ -199,7 +201,7 @@ const menu = [
  
      const { data: profileData, error: profileError } = await supabase
        .from('profiles')
-       .select('id, email, full_name, role')
+       .select('id, email, full_name, role, username')
        .eq('id', user.id)
        .single();
  
@@ -351,14 +353,60 @@ setTrashInstallations(trashInstallationResult.data || []);
    setLoginError('');
    setLoading(true);
 
+   const loginValue = email.trim().toLowerCase();
+   const loginEmail = loginValue.includes('@')
+     ? loginValue
+     : `${loginValue}@employees.installmanager.invalid`;
+
    const { error } = await supabase.auth.signInWithPassword({
-     email: email.trim(),
+     email: loginEmail,
      password
    });
 
    if (error) setLoginError(error.message);
 
    setLoading(false);
+ }
+
+ async function manageEmployee(action, employee = null) {
+   if (!isAdmin || employeeBusy) return;
+
+   if (action === 'create_employee') {
+     const username = prompt('Username del dipendente (almeno 3 caratteri):');
+     if (!username?.trim()) return;
+     const full_name = prompt('Nome e cognome del dipendente:');
+     if (!full_name?.trim()) return;
+     const password = prompt('Password iniziale (almeno 8 caratteri):');
+     if (!password) return;
+
+     setEmployeeBusy(true);
+     const { data, error } = await supabase.functions.invoke('manage-employee', {
+       body: { action: 'create_employee', username: username.trim(), full_name: full_name.trim(), password }
+     });
+     setEmployeeBusy(false);
+     if (error || data?.error) {
+       alert('Errore: ' + (data?.error || error.message));
+       return;
+     }
+     alert(`Dipendente creato!\nUsername: ${data.username}\nComunica al dipendente la password iniziale.`);
+     await loadData();
+     return;
+   }
+
+   if (action === 'reset_password' && employee) {
+     const password = prompt(`Nuova password per ${employee.full_name || employee.username} (almeno 8 caratteri):`);
+     if (!password) return;
+     setEmployeeBusy(true);
+     const { data, error } = await supabase.functions.invoke('manage-employee', {
+       body: { action: 'reset_password', user_id: employee.id, password }
+     });
+     setEmployeeBusy(false);
+     if (error || data?.error) {
+       alert('Errore: ' + (data?.error || error.message));
+       return;
+     }
+     alert('Password reimpostata. Comunica la nuova password al dipendente.');
+   }
  }
 
  async function logout() {
@@ -1019,13 +1067,14 @@ async function restoreContract(contract) {
          <h1 style={{ margin: 0 }}>INSTALL MANAGER</h1>
          <p style={{ color: '#777777' }}>Giuseppe Astone Multiservice</p>
 
-         <label style={labelStyle}>Email</label>
+         <label style={labelStyle}>Email oppure username</label>
          <input
            style={inputStyle}
-           type="email"
+           type="text"
+           autoComplete="username"
            value={email}
            onChange={e => setEmail(e.target.value)}
-           placeholder="La tua email"
+           placeholder="Email amministratore o username dipendente"
            required
          />
 
@@ -1033,6 +1082,7 @@ async function restoreContract(contract) {
          <input
            style={inputStyle}
            type="password"
+           autoComplete="current-password"
            value={password}
            onChange={e => setPassword(e.target.value)}
            placeholder="La tua password"
@@ -2373,14 +2423,47 @@ async function restoreContract(contract) {
            )}
 
            {page === 'settings' && (
-             <div className="installation-card">
-               <strong>Account</strong>
-               <p>{profile?.email || user.email}</p>
-               <p>Ruolo: {isAdmin ? 'Amministratore' : 'Dipendente'}</p>
-               <button className="add-button" onClick={logout}>
-                 <LogOut size={18} /> Esci
-               </button>
-             </div>
+             <>
+               <div className="installation-card">
+                 <strong>Account</strong>
+                 <p>{isAdmin ? (profile?.email || user.email) : (profile?.username || 'Dipendente')}</p>
+                 <p>Ruolo: {isAdmin ? 'Amministratore' : 'Dipendente'}</p>
+                 <button className="add-button" onClick={logout}>
+                   <LogOut size={18} /> Esci
+                 </button>
+               </div>
+
+               {isAdmin && (
+                 <section style={{ marginTop: 22 }}>
+                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
+                     <div>
+                       <h2 style={{ margin: 0 }}>Gestione dipendenti</h2>
+                       <p style={{ color: '#777', margin: '5px 0 0' }}>Crea gli accessi e reimposta le password.</p>
+                     </div>
+                     <button className="add-button" disabled={employeeBusy} onClick={() => manageEmployee('create_employee')}>
+                       <UserPlus size={18} /> Nuovo dipendente
+                     </button>
+                   </div>
+                   {employees.length === 0 ? (
+                     <div className="notice">Nessun dipendente registrato.</div>
+                   ) : (
+                     <div style={{ display: 'grid', gap: 10 }}>
+                       {employees.map(employee => (
+                         <div className="installation-card" key={employee.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                           <div>
+                             <strong>{employee.full_name || 'Nome non disponibile'}</strong>
+                             <p style={{ margin: '5px 0 0', color: '#777' }}>Username: {employee.username || 'Non impostato'}</p>
+                           </div>
+                           <button className="add-button" disabled={employeeBusy} onClick={() => manageEmployee('reset_password', employee)}>
+                             <KeyRound size={16} /> Reimposta password
+                           </button>
+                         </div>
+                       ))}
+                     </div>
+                   )}
+                 </section>
+               )}
+             </>
            )}
          </>
        )}
