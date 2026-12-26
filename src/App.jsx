@@ -5,7 +5,7 @@ import {
  BarChart3, Settings, Plus, Search,
  ArrowLeft, MapPin, LogOut, LoaderCircle,
  FileText, CalendarClock, X, ChevronDown,
- ChevronRight, Pencil, Trash2
+ ChevronRight, Pencil, Trash2, UserPlus, KeyRound
 } from 'lucide-react';
 import { supabase } from './supabase';
 
@@ -190,6 +190,7 @@ const menu = [
      setContracts([]);
      setContractTariffs([]);
      setContractCompensations([]);
+     setEmployees([]);
      return;
    }
 
@@ -211,6 +212,24 @@ const menu = [
      }
  
      setProfile(profileData);
+
+     // L'elenco dipendenti viene caricato esclusivamente per l'amministratore.
+     if (profileData.role === 'admin') {
+       const { data: employeeData, error: employeeError } = await supabase
+         .from('profiles')
+         .select('id, username, full_name, role')
+         .eq('role', 'employee')
+         .order('full_name');
+
+       if (employeeError) {
+         setError('Errore caricamento dipendenti: ' + employeeError.message);
+         return;
+       }
+
+       setEmployees(employeeData || []);
+     } else {
+       setEmployees([]);
+     }
  
      const [installationResult, clientResult, providerResult] =
        await Promise.all([
@@ -557,8 +576,8 @@ setTrashInstallations(trashInstallationResult.data || []);
    setInstallationStatus(installation.status || 'pending');
    setInstallationPlacement(installation.antenna_placement || '');
    const details = installation.extra_details || '';
-   const extraMatch = details.match(/Costi aggiuntivi: ??([0-9]+(?:[.,][0-9]{1,2})?)/i);
-   const quoteMatch = details.match(/Preventivo variabile: ??([0-9]+(?:[.,][0-9]{1,2})?)/i);
+   const extraMatch = details.match(/Costi aggiuntivi: €?([0-9]+(?:[.,][0-9]{1,2})?)/i);
+   const quoteMatch = details.match(/Preventivo variabile: €?([0-9]+(?:[.,][0-9]{1,2})?)/i);
    setInstallationExtraAmount(extraMatch ? extraMatch[1].replace(',', '.') : '');
    setInstallationVariableQuote(quoteMatch ? quoteMatch[1].replace(',', '.') : '');
    setInstallationNotes(installation.notes || details.replace(/Costi aggiuntivi:.*?(?:;|$)/i, '').replace(/Preventivo variabile:.*?(?:;|$)/i, '').trim());
@@ -589,10 +608,10 @@ setTrashInstallations(trashInstallationResult.data || []);
 
    const extraParts = [];
    if (installationExtraAmount !== '') {
-     extraParts.push(`Costi aggiuntivi: ?${Number(installationExtraAmount || 0).toFixed(2)}`);
+     extraParts.push(`Costi aggiuntivi: €${Number(installationExtraAmount || 0).toFixed(2)}`);
    }
    if (installationVariableQuote !== '') {
-     extraParts.push(`Preventivo variabile: ?${Number(installationVariableQuote || 0).toFixed(2)}`);
+     extraParts.push(`Preventivo variabile: €${Number(installationVariableQuote || 0).toFixed(2)}`);
    }
    if (installationNotes.trim()) extraParts.push(installationNotes.trim());
 
@@ -1284,10 +1303,10 @@ async function restoreContract(contract) {
                      <option value="cancelled">Annullato</option>
                    </select>
 
-                   <label style={labelStyle}>Costi aggiuntivi (?)</label>
+                   <label style={labelStyle}>Costi aggiuntivi (€)</label>
                    <input style={inputStyle} type="number" min="0" step="0.01" value={installationExtraAmount} onChange={e => setInstallationExtraAmount(e.target.value)} placeholder="0,00" />
 
-                   <label style={labelStyle}>Preventivo variabile (?)</label>
+                   <label style={labelStyle}>Preventivo variabile (€)</label>
                    <input style={inputStyle} type="number" min="0" step="0.01" value={installationVariableQuote} onChange={e => setInstallationVariableQuote(e.target.value)} placeholder="0,00" />
 
                    <label style={labelStyle}>Note / dettagli lavori</label>
