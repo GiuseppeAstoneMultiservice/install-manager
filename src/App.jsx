@@ -1597,6 +1597,25 @@ async function restoreContract(contract) {
                            return sum + Number(compensation?.amount || 0);
                          }, 0)
                        : 0;
+
+                     // Raggruppa gli interventi del provider per mese della data intervento.
+                     const monthGroups = Object.values(group.items.reduce((acc, item) => {
+                       const dateValue = item.installation_date || item.created_at;
+                       const monthKey = dateValue ? getCreationYearMonth(dateValue) : 'no-date';
+                       if (!acc[monthKey]) {
+                         const monthDate = monthKey === 'no-date' ? null : new Date(`${monthKey}-15T12:00:00`);
+                         acc[monthKey] = {
+                           key: monthKey,
+                           label: monthDate
+                             ? new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric', timeZone: 'Europe/Rome' }).format(monthDate)
+                             : 'Data non specificata',
+                           items: []
+                         };
+                       }
+                       acc[monthKey].items.push(item);
+                       return acc;
+                     }, {})).sort((a, b) => b.key.localeCompare(a.key));
+
                      const isOpen = openProvider === group.id;
 
                      return (
@@ -1618,30 +1637,51 @@ async function restoreContract(contract) {
 
                          {isOpen && (
                            <div style={{ padding: '0 12px 12px', background: '#fafafa' }}>
-                             {group.items.map(item => {
-                               const compensation = isAdmin
-                                 ? installationCompensations.find(row => row.installation_id === item.id)
-                                 : null;
+                             {monthGroups.map(month => {
+                               const monthTotal = isAdmin
+                                 ? month.items.reduce((sum, item) => {
+                                     const compensation = installationCompensations.find(row => row.installation_id === item.id);
+                                     return sum + Number(compensation?.amount || 0);
+                                   }, 0)
+                                 : 0;
 
                                return (
-                                 <div key={item.id} className="installation-card" style={{ margin: '10px 0 0', boxShadow: 'none' }}>
-                                   <strong>{item.customer_name || item.clients?.name || 'Cliente'}</strong>
-                                   <p><FileText size={15} /> Ordine: {item.order_code || 'Non inserito'}</p>
-                                   <p><Building2 size={15} /> {item.providers?.name || 'Provider non inserito'}</p>
-                                   <p><ClipboardList size={15} /> {item.installation_type || 'Tipo non specificato'}</p>
-                                   {item.antenna_placement && <p><MapPin size={15} /> Antenna: {item.antenna_placement}</p>}
-                                   {item.installation_date && <p><CalendarClock size={15} /> Data: {formatDate(item.installation_date)}</p>}
-                                   {isAdmin && (
-                                     <p style={{ color: '#e10308', fontWeight: 800 }}>
-                                       <Wallet size={15} /> Compenso: {compensation ? formatMoney(compensation.amount) : 'Non configurato'}
-                                     </p>
-                                   )}
-                                   <span className="status">{({ pending: 'Da programmare', scheduled: 'Programmato', completed: 'Completato', cancelled: 'Annullato' })[item.status] || item.status}</span>
-                                   {item.extra_details && <p style={{ marginTop: 10, color: '#5f5f5f' }}>{item.extra_details}</p>}
-                                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
-                                     <button type="button" onClick={() => startEditInstallation(item)} disabled={saving} className="add-button"><Pencil size={16} /> Modifica</button>
-                                     {isAdmin && <button type="button" onClick={() => deleteInstallation(item)} disabled={saving} className="add-button" style={{ background: '#b90006' }}><Trash2 size={16} /> Sposta nel Cestino</button>}
+                                 <div key={month.key} style={{ marginTop: 12 }}>
+                                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '11px 13px', background: '#fff0f0', border: '1px solid #f3d0d1', borderRadius: 10 }}>
+                                     <div>
+                                       <strong style={{ color: '#292929', textTransform: 'capitalize' }}>{month.label}</strong>
+                                       <span style={{ display: 'block', color: '#777', fontSize: 12, marginTop: 3 }}>{month.items.length} {month.items.length === 1 ? 'intervento' : 'interventi'}</span>
+                                     </div>
+                                     {isAdmin && <strong style={{ color: '#e10308', whiteSpace: 'nowrap' }}>{formatMoney(monthTotal)}</strong>}
                                    </div>
+
+                                   {month.items.map(item => {
+                                     const compensation = isAdmin
+                                       ? installationCompensations.find(row => row.installation_id === item.id)
+                                       : null;
+
+                                     return (
+                                       <div key={item.id} className="installation-card" style={{ margin: '10px 0 0', boxShadow: 'none' }}>
+                                         <strong>{item.customer_name || item.clients?.name || 'Cliente'}</strong>
+                                         <p><FileText size={15} /> Ordine: {item.order_code || 'Non inserito'}</p>
+                                         <p><Building2 size={15} /> {item.providers?.name || 'Provider non inserito'}</p>
+                                         <p><ClipboardList size={15} /> {item.installation_type || 'Tipo non specificato'}</p>
+                                         {item.antenna_placement && <p><MapPin size={15} /> Antenna: {item.antenna_placement}</p>}
+                                         {item.installation_date && <p><CalendarClock size={15} /> Data: {formatDate(item.installation_date)}</p>}
+                                         {isAdmin && (
+                                           <p style={{ color: '#e10308', fontWeight: 800 }}>
+                                             <Wallet size={15} /> Compenso: {compensation ? formatMoney(compensation.amount) : 'Non configurato'}
+                                           </p>
+                                         )}
+                                         <span className="status">{({ pending: 'Da programmare', scheduled: 'Programmato', completed: 'Completato', cancelled: 'Annullato' })[item.status] || item.status}</span>
+                                         {item.extra_details && <p style={{ marginTop: 10, color: '#5f5f5f' }}>{item.extra_details}</p>}
+                                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+                                           <button type="button" onClick={() => startEditInstallation(item)} disabled={saving} className="add-button"><Pencil size={16} /> Modifica</button>
+                                           {isAdmin && <button type="button" onClick={() => deleteInstallation(item)} disabled={saving} className="add-button" style={{ background: '#b90006' }}><Trash2 size={16} /> Sposta nel Cestino</button>}
+                                         </div>
+                                       </div>
+                                     );
+                                   })}
                                  </div>
                                );
                              })}
