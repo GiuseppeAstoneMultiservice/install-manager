@@ -438,6 +438,30 @@ setTrashInstallations(trashInstallationResult.data || []);
  async function manageEmployee(action, employee = null) {
    if (!isAdmin || employeeBusy) return;
 
+   // Recupera la sessione attuale e passa esplicitamente il token alla Edge Function.
+   async function invokeEmployee(body) {
+     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+
+     if (sessionError) {
+       return { data: null, error: { message: sessionError.message } };
+     }
+
+     const session = sessionData?.session;
+     if (!session?.access_token || session.user?.id !== user?.id) {
+       return {
+         data: null,
+         error: { message: 'Sessione amministratore non valida. Esci e accedi nuovamente.' }
+       };
+     }
+
+     return await supabase.functions.invoke('manage-employee', {
+       body,
+       headers: {
+         Authorization: `Bearer ${session.access_token}`
+       }
+     });
+   }
+
    if (action === 'create_employee') {
      const username = prompt('Username del dipendente (almeno 3 caratteri):');
      if (!username?.trim()) return;
@@ -447,15 +471,27 @@ setTrashInstallations(trashInstallationResult.data || []);
      if (!password) return;
 
      setEmployeeBusy(true);
-     const { data, error } = await supabase.functions.invoke('manage-employee', {
-       body: { action: 'create_employee', username: username.trim(), full_name: full_name.trim(), password }
-     });
-     setEmployeeBusy(false);
+     let result;
+     try {
+       result = await invokeEmployee({
+         action: 'create_employee',
+         username: username.trim(),
+         full_name: full_name.trim(),
+         password
+       });
+     } catch (requestError) {
+       result = { data: null, error: requestError };
+     } finally {
+       setEmployeeBusy(false);
+     }
+
+     const { data, error } = result;
      if (error || data?.error) {
-       alert('Errore: ' + (data?.error || error.message));
+       alert('Errore: ' + (data?.error || error?.message || 'Richiesta non riuscita'));
        return;
      }
-     alert(`Dipendente creato!\nUsername: ${data.username}\nComunica al dipendente la password iniziale.`);
+
+     alert(`Dipendente creato!\\nUsername: ${data.username}\\nComunica al dipendente la password iniziale.`);
      await loadData();
      return;
    }
@@ -463,15 +499,27 @@ setTrashInstallations(trashInstallationResult.data || []);
    if (action === 'reset_password' && employee) {
      const password = prompt(`Nuova password per ${employee.full_name || employee.username} (almeno 8 caratteri):`);
      if (!password) return;
+
      setEmployeeBusy(true);
-     const { data, error } = await supabase.functions.invoke('manage-employee', {
-       body: { action: 'reset_password', user_id: employee.id, password }
-     });
-     setEmployeeBusy(false);
+     let result;
+     try {
+       result = await invokeEmployee({
+         action: 'reset_password',
+         user_id: employee.id,
+         password
+       });
+     } catch (requestError) {
+       result = { data: null, error: requestError };
+     } finally {
+       setEmployeeBusy(false);
+     }
+
+     const { data, error } = result;
      if (error || data?.error) {
-       alert('Errore: ' + (data?.error || error.message));
+       alert('Errore: ' + (data?.error || error?.message || 'Richiesta non riuscita'));
        return;
      }
+
      alert('Password reimpostata. Comunica la nuova password al dipendente.');
    }
  }
