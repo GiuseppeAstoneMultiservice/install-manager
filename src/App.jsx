@@ -1182,7 +1182,21 @@ async function restoreContract(contract) {
    return (
      <div style={loginStyle}>
        <form onSubmit={login} style={loginCardStyle}>
-         <div style={{ fontSize: 32, marginBottom: 12 }}>?</div>
+         <img
+           src="/logo-azienda.png"
+           alt="Giuseppe Astone Multiservice"
+           style={{
+             display: 'block',
+             width: '100%',
+             maxWidth: 220,
+             height: 82,
+             objectFit: 'contain',
+             background: '#e10308',
+             borderRadius: 12,
+             padding: 8,
+             margin: '0 auto 18px'
+           }}
+         />
          <h1 style={{ margin: 0 }}>INSTALL MANAGER</h1>
          <p style={{ color: '#777777' }}>Giuseppe Astone Multiservice</p>
 
