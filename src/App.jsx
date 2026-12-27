@@ -1356,6 +1356,66 @@ async function restoreContract(contract) {
          .menu-card { min-height:76px; }
        }
 
+       /* REDESIGN COMPLETO UI — solo presentazione, nessuna modifica alla logica. */
+       :root { --brand-red:#e10308; --brand-red-dark:#b90006; --page-bg:#f4f5f7; --card-border:#e7e8eb; --ink:#20242b; --muted:#707782; }
+       html, body, #root { min-height:100%; }
+       body { background:var(--page-bg) !important; color:var(--ink) !important; }
+       .app { background:linear-gradient(180deg,#fff 0,#f4f5f7 230px) !important; min-height:100vh; }
+       .header { min-height:92px !important; padding:14px clamp(18px,5vw,72px) !important; display:flex !important; background:#fff !important; border-bottom:1px solid #e9eaed !important; box-shadow:0 6px 24px rgba(25,30,40,.07) !important; }
+       .brand-lockup { gap:22px !important; }
+       .company-logo { width:210px !important; height:66px !important; max-height:66px !important; padding:5px 9px !important; border-radius:12px !important; background:var(--brand-red) !important; box-shadow:0 5px 14px rgba(225,3,8,.18) !important; }
+       .brand-copy { border-left:0 !important; padding-left:0 !important; }
+       .brand { color:var(--brand-red) !important; font-size:clamp(18px,2vw,24px) !important; font-weight:900 !important; letter-spacing:.075em !important; }
+       .subtitle { color:#7c828c !important; font-size:10px !important; font-weight:800 !important; letter-spacing:.18em !important; }
+       .header button { width:46px !important; height:46px !important; display:grid !important; place-items:center !important; background:#fff1f1 !important; color:var(--brand-red) !important; border:1px solid #f4d0d1 !important; border-radius:14px !important; }
+       .main { width:min(1280px,calc(100% - 48px)) !important; padding:38px 0 58px !important; }
+       .welcome { padding:34px clamp(24px,4vw,44px) !important; margin-bottom:34px !important; border:1px solid #f0d7d8 !important; border-left:6px solid var(--brand-red) !important; border-radius:24px !important; background:linear-gradient(115deg,#fff 0%,#fff 62%,#fff0f0 100%) !important; box-shadow:0 12px 34px rgba(30,35,45,.065) !important; }
+       .welcome h1 { margin:9px 0 7px !important; color:#20242b !important; font-size:clamp(30px,4vw,42px) !important; line-height:1.12 !important; font-weight:900 !important; letter-spacing:-.045em !important; }
+       .welcome p { color:#68707b !important; font-size:16px !important; }
+       .eyebrow { color:var(--brand-red) !important; font-size:11px !important; font-weight:900 !important; letter-spacing:.17em !important; }
+       .section-title { margin:32px 0 18px !important; color:#242932 !important; font-size:20px !important; font-weight:900 !important; letter-spacing:-.025em !important; }
+       .menu-grid { grid-template-columns:repeat(auto-fit,minmax(245px,1fr)) !important; gap:18px !important; }
+       .menu-card { min-height:112px !important; padding:22px !important; display:flex !important; align-items:center !important; gap:17px !important; background:#fff !important; color:#252a32 !important; border:1px solid var(--card-border) !important; border-radius:21px !important; box-shadow:0 8px 24px rgba(30,35,45,.055) !important; transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease !important; }
+       .menu-card:hover { transform:translateY(-4px) !important; border-color:#efbfc0 !important; box-shadow:0 16px 34px rgba(80,20,25,.10) !important; }
+       .menu-icon { flex:0 0 58px !important; width:58px !important; height:58px !important; display:grid !important; place-items:center !important; border-radius:18px !important; background:var(--brand-red) !important; box-shadow:0 7px 16px rgba(225,3,8,.20) !important; }
+       .menu-icon svg { width:27px !important; height:27px !important; }
+       .menu-label { color:#252a32 !important; font-size:16px !important; font-weight:850 !important; line-height:1.25 !important; }
+       .menu-arrow { margin-left:auto !important; color:var(--brand-red) !important; font-size:25px !important; font-weight:500 !important; }
+       .summary { margin-top:30px !important; padding:24px 28px !important; display:flex !important; align-items:center !important; justify-content:space-between !important; gap:14px !important; background:#fff !important; border:1px solid var(--card-border) !important; border-radius:21px !important; box-shadow:0 8px 24px rgba(30,35,45,.05) !important; }
+       .summary-label { color:var(--brand-red) !important; font-size:11px !important; font-weight:900 !important; letter-spacing:.16em !important; }
+       .summary-number { color:#20242b !important; font-size:38px !important; font-weight:950 !important; }
+       .summary-text { color:#727985 !important; font-size:14px !important; }
+       .main > h1 { margin:20px 0 22px !important; color:#20242b !important; font-size:30px !important; font-weight:900 !important; letter-spacing:-.035em !important; }
+       .back-button { min-height:44px !important; padding:11px 16px !important; background:#fff !important; color:var(--brand-red) !important; border:1px solid #f0cacc !important; border-radius:13px !important; font-weight:800 !important; box-shadow:none !important; }
+       .add-button, .main button[type=submit] { min-height:45px !important; padding:12px 18px !important; background:var(--brand-red) !important; color:#fff !important; border:0 !important; border-radius:13px !important; font-weight:850 !important; box-shadow:0 5px 14px rgba(225,3,8,.16) !important; }
+       .installation-card, .empty, .notice { background:#fff !important; color:#252a32 !important; border:1px solid var(--card-border) !important; border-radius:19px !important; padding:22px !important; box-shadow:0 7px 22px rgba(30,35,45,.045) !important; }
+       .installation-card strong { color:#252a32 !important; font-weight:850 !important; }
+       .installation-card p { color:#68707b !important; }
+       .toolbar { gap:14px !important; margin:20px 0 !important; }
+       .search-box { min-height:49px !important; background:#fff !important; border:1px solid #e2e4e8 !important; border-radius:14px !important; box-shadow:0 4px 14px rgba(30,35,45,.035) !important; }
+       .search-box input { color:#252a32 !important; font-size:14px !important; }
+       input:not([type=checkbox]):not([type=radio]), select, textarea { min-height:43px; border:1px solid #dfe2e7 !important; border-radius:12px !important; background:#fff !important; color:#252a32 !important; padding:11px 13px !important; }
+       input:focus,select:focus,textarea:focus { outline:3px solid rgba(225,3,8,.10) !important; border-color:var(--brand-red) !important; }
+       .status { padding:7px 12px !important; border-radius:999px !important; background:#fff0f0 !important; color:var(--brand-red-dark) !important; font-weight:850 !important; }
+       footer { color:#9399a2 !important; padding:28px 12px !important; font-size:11px !important; letter-spacing:.08em !important; }
+       @media(max-width:700px) {
+         .header { min-height:72px !important; padding:9px 12px !important; }
+         .brand-lockup { gap:10px !important; }
+         .company-logo { width:112px !important; height:44px !important; max-height:44px !important; padding:4px 6px !important; }
+         .brand { font-size:13px !important; }
+         .subtitle { font-size:8px !important; letter-spacing:.10em !important; }
+         .main { width:calc(100% - 24px) !important; padding:22px 0 36px !important; }
+         .welcome { padding:23px 19px !important; border-radius:18px !important; }
+         .menu-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:11px !important; }
+         .menu-card { min-height:98px !important; padding:13px 10px !important; gap:9px !important; border-radius:16px !important; }
+         .menu-icon { flex-basis:42px !important; width:42px !important; height:42px !important; border-radius:13px !important; }
+         .menu-icon svg { width:21px !important; height:21px !important; }
+         .menu-label { font-size:12px !important; }
+         .menu-arrow { font-size:19px !important; }
+         .summary { padding:18px !important; }
+       }
+       @media(max-width:390px) { .menu-grid { grid-template-columns:1fr !important; } .menu-card { min-height:76px !important; } }
+
      `}</style>
      <header className="header">
        <div className="brand-lockup">
