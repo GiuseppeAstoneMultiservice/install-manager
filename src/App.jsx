@@ -2175,7 +2175,20 @@ async function restoreContract(contract) {
      monthContracts.some(contract => contract.id === item.contract_id)
    );
 
-   const total = monthCompensations.reduce(
+   const monthInstallations = installations.filter(installation =>
+     getCreationYearMonth(installation.installation_date || installation.created_at) === monthKey
+   );
+
+   const monthInstallationCompensations = installationCompensations.filter(item =>
+     monthInstallations.some(installation => installation.id === item.installation_id)
+   );
+
+   const contractTotal = monthCompensations.reduce(
+     (sum, item) => sum + Number(item.amount || 0),
+     0
+   );
+
+   const installationTotal = monthInstallationCompensations.reduce(
      (sum, item) => sum + Number(item.amount || 0),
      0
    );
@@ -2185,8 +2198,13 @@ async function restoreContract(contract) {
      monthNumber,
      contracts: monthContracts,
      compensations: monthCompensations,
-     total,
-     count: monthContracts.length
+     installations: monthInstallations,
+     installationCompensations: monthInstallationCompensations,
+     contractTotal,
+     installationTotal,
+     total: contractTotal + installationTotal,
+     count: monthContracts.length,
+     installationCount: monthInstallations.length
    };
  });
 
@@ -2196,7 +2214,11 @@ async function restoreContract(contract) {
 
  const selectedContracts = selectedMonthData?.contracts || [];
  const selectedMonthCompensations = selectedMonthData?.compensations || [];
- const selectedMonthTotal = selectedMonthData?.total || 0;
+ const selectedMonthInstallations = selectedMonthData?.installations || [];
+ const selectedMonthInstallationCompensations = selectedMonthData?.installationCompensations || [];
+ const selectedContractTotal = selectedMonthData?.contractTotal || 0;
+ const selectedInstallationTotal = selectedMonthData?.installationTotal || 0;
+ const selectedMonthTotal = selectedContractTotal + selectedInstallationTotal;
 
  const selectedMonthCompensated = selectedContracts.filter(contract =>
    selectedMonthCompensations.some(
@@ -2351,37 +2373,37 @@ async function restoreContract(contract) {
          </div>
 
          <div style={{
-           display: 'flex',
-           flexWrap: 'wrap',
-           gap: 22,
+           display: 'grid',
+           gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+           gap: 12,
            marginTop: 24,
            paddingTop: 17,
            borderTop: '1px solid rgba(255,255,255,0.2)'
          }}>
            <div>
-             <div style={{ fontSize: 24, fontWeight: 800 }}>
-               {selectedContracts.length}
+             <div style={{ fontSize: 19, fontWeight: 800, overflowWrap: 'anywhere' }}>
+               {formatMoney(selectedContractTotal)}
              </div>
-             <div style={{ fontSize: 12, color: '#ffe5e5' }}>
-               Contratti inseriti
-             </div>
-           </div>
-
-           <div>
-             <div style={{ fontSize: 24, fontWeight: 800 }}>
-               {selectedMonthCompensated}
-             </div>
-             <div style={{ fontSize: 12, color: '#ffe5e5' }}>
-               Con compenso
+             <div style={{ fontSize: 11, color: '#ffe5e5', marginTop: 4 }}>
+               Compensi contratti
              </div>
            </div>
 
            <div>
-             <div style={{ fontSize: 24, fontWeight: 800 }}>
-               {selectedContracts.length - selectedMonthCompensated}
+             <div style={{ fontSize: 19, fontWeight: 800, overflowWrap: 'anywhere' }}>
+               {formatMoney(selectedInstallationTotal)}
              </div>
-             <div style={{ fontSize: 12, color: '#ffe5e5' }}>
-               Da configurare
+             <div style={{ fontSize: 11, color: '#ffe5e5', marginTop: 4 }}>
+               Compensi interventi
+             </div>
+           </div>
+
+           <div>
+             <div style={{ fontSize: 19, fontWeight: 800, overflowWrap: 'anywhere' }}>
+               {formatMoney(selectedMonthTotal)}
+             </div>
+             <div style={{ fontSize: 11, color: '#ffe5e5', marginTop: 4 }}>
+               Compensi totali
              </div>
            </div>
          </div>
@@ -2486,7 +2508,7 @@ async function restoreContract(contract) {
                  color: '#94a3b8',
                  marginTop: 5
                }}>
-                 {item.count} {item.count === 1 ? 'contratto' : 'contratti'}
+                 {item.count} contratti · {item.installationCount} interventi
                </div>
              </button>
            );
@@ -2507,7 +2529,7 @@ async function restoreContract(contract) {
            fontSize: 18,
            color: '#242424'
          }}>
-           Compensi per provider
+           Compensi contratti per provider
          </h3>
          <span style={{
            fontSize: 12,
@@ -2564,7 +2586,7 @@ async function restoreContract(contract) {
              )
            ).length;
 
-           const isOpen = openFinanceProvider === group.id;
+           const isOpen = openFinanceProvider === `contracts:${group.id}`;
 
            return (
              <section key={group.id} style={{
@@ -2580,7 +2602,7 @@ async function restoreContract(contract) {
                <button
                  type="button"
                  onClick={() =>
-                   setOpenFinanceProvider(isOpen ? null : group.id)
+                   setOpenFinanceProvider(isOpen ? null : `contracts:${group.id}`)
                  }
                  style={{
                    width: '100%',
@@ -2743,6 +2765,197 @@ async function restoreContract(contract) {
                        </div>
                      );
                    })}
+                 </div>
+               )}
+             </section>
+           );
+         })
+       )}
+     </section>
+
+     {/* DETTAGLIO COMPENSI INTERVENTI */}
+     <section style={{ marginTop: 28 }}>
+       <div style={{
+         display: 'flex',
+         justifyContent: 'space-between',
+         alignItems: 'center',
+         marginBottom: 13
+       }}>
+         <h3 style={{ margin: 0, fontSize: 18, color: '#242424' }}>
+           Compensi interventi per provider
+         </h3>
+         <span style={{ fontSize: 12, color: '#777777' }}>
+           {selectedMonthInstallations.length} interventi
+         </span>
+       </div>
+
+       {selectedMonthInstallations.length === 0 ? (
+         <div style={{
+           textAlign: 'center',
+           padding: '30px 20px',
+           borderRadius: 18,
+           background: 'white',
+           border: '1px solid #e7e7e7'
+         }}>
+           <div style={{
+             width: 55,
+             height: 55,
+             borderRadius: 17,
+             background: '#fff0f0',
+             color: '#e10308',
+             display: 'flex',
+             alignItems: 'center',
+             justifyContent: 'center',
+             margin: '0 auto 13px'
+           }}>
+             <ClipboardList size={27} />
+           </div>
+           <strong style={{ color: '#3f3f3f' }}>Nessun intervento questo mese</strong>
+           <p style={{ color: '#94a3b8', fontSize: 13, marginBottom: 0 }}>
+             Qui compariranno i compensi degli interventi eseguiti.
+           </p>
+         </div>
+       ) : (
+         [
+           ...providers.map(provider => ({
+             id: provider.id,
+             name: provider.name,
+             items: selectedMonthInstallations.filter(item => item.provider_id === provider.id)
+           })),
+           {
+             id: 'unassigned',
+             name: 'Provider non assegnato',
+             items: selectedMonthInstallations.filter(item => !item.provider_id)
+           }
+         ].filter(group => group.items.length > 0).map(group => {
+           const groupTotal = group.items.reduce((total, installation) => {
+             const compensation = selectedMonthInstallationCompensations.find(
+               item => item.installation_id === installation.id
+             );
+             return total + Number(compensation?.amount || 0);
+           }, 0);
+
+           const groupCompensated = group.items.filter(installation =>
+             selectedMonthInstallationCompensations.some(
+               item => item.installation_id === installation.id
+             )
+           ).length;
+
+           const groupKey = `installations:${group.id}`;
+           const isOpen = openFinanceProvider === groupKey;
+
+           return (
+             <section key={groupKey} style={{
+               background: 'white',
+               border: isOpen ? '1px solid #f3b4b6' : '1px solid #e7e7e7',
+               borderRadius: 16,
+               marginBottom: 11,
+               overflow: 'hidden',
+               boxShadow: '0 3px 12px rgba(15,23,42,0.035)'
+             }}>
+               <button
+                 type="button"
+                 onClick={() => setOpenFinanceProvider(isOpen ? null : groupKey)}
+                 style={{
+                   width: '100%',
+                   display: 'flex',
+                   alignItems: 'center',
+                   justifyContent: 'space-between',
+                   gap: 12,
+                   padding: 17,
+                   border: 0,
+                   background: isOpen ? '#fff0f0' : 'white',
+                   cursor: 'pointer',
+                   textAlign: 'left'
+                 }}
+               >
+                 <span style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                   <span style={{
+                     width: 43,
+                     height: 43,
+                     flexShrink: 0,
+                     borderRadius: 13,
+                     background: '#fff0f0',
+                     color: '#e10308',
+                     display: 'flex',
+                     alignItems: 'center',
+                     justifyContent: 'center'
+                   }}>
+                     <Building2 size={21} />
+                   </span>
+                   <span style={{ minWidth: 0 }}>
+                     <strong style={{ display: 'block', fontSize: 15, color: '#1e293b' }}>
+                       {group.name}
+                     </strong>
+                     <span style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginTop: 4 }}>
+                       {group.items.length} {group.items.length === 1 ? 'intervento' : 'interventi'} · {groupCompensated} con compenso
+                     </span>
+                   </span>
+                 </span>
+                 <span style={{ textAlign: 'right', flexShrink: 0 }}>
+                   <strong style={{ display: 'block', fontSize: 16, color: '#e10308' }}>
+                     {formatMoney(groupTotal)}
+                   </strong>
+                   <span style={{ display: 'flex', justifyContent: 'flex-end', color: '#94a3b8', marginTop: 5 }}>
+                     {isOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+                   </span>
+                 </span>
+               </button>
+
+               {isOpen && (
+                 <div style={{ padding: '0 13px 13px', background: '#f8fafc' }}>
+                   {group.items
+                     .slice()
+                     .sort((a, b) => new Date(b.installation_date || b.created_at || 0) - new Date(a.installation_date || a.created_at || 0))
+                     .map(installation => {
+                       const compensation = selectedMonthInstallationCompensations.find(
+                         item => item.installation_id === installation.id
+                       );
+
+                       return (
+                         <div key={installation.id} style={{
+                           padding: 14,
+                           marginTop: 9,
+                           borderRadius: 12,
+                           background: 'white',
+                           border: '1px solid #e7e7e7'
+                         }}>
+                           <strong style={{ display: 'block', fontSize: 15, color: '#1e293b' }}>
+                             {installation.customer_name || installation.clients?.name || 'Cliente'}
+                           </strong>
+                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 9, color: '#777777', fontSize: 12 }}>
+                             <span>
+                               <FileText size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+                               Ordine: {installation.order_code || 'Non inserito'}
+                             </span>
+                             <span>
+                               <ClipboardList size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+                               {installation.installation_type || 'Tipo non specificato'}
+                             </span>
+                             <span>
+                               <CalendarClock size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+                               {installation.installation_date
+                                 ? new Date(`${installation.installation_date}T12:00:00`).toLocaleDateString('it-IT')
+                                 : 'Data non disponibile'}
+                             </span>
+                           </div>
+                           <div style={{
+                             display: 'flex',
+                             justifyContent: 'space-between',
+                             alignItems: 'center',
+                             gap: 10,
+                             marginTop: 13,
+                             paddingTop: 11,
+                             borderTop: '1px solid #f5f5f6'
+                           }}>
+                             <span style={{ color: '#777777', fontSize: 13 }}>Compenso</span>
+                             <strong style={{ color: compensation ? '#e10308' : '#b90006', fontSize: 16 }}>
+                               {compensation ? formatMoney(compensation.amount) : 'Non configurato'}
+                             </strong>
+                           </div>
+                         </div>
+                       );
+                     })}
                  </div>
                )}
              </section>
