@@ -1277,9 +1277,14 @@ async function restoreContract(contract) {
          color:#242424; border-bottom:1px solid #ececec;
          box-shadow:0 5px 24px rgba(20,20,20,.055); backdrop-filter:blur(14px);
        }
-       .brand-lockup { gap:20px; }
-       .company-logo { max-height:64px; }
-       .brand-copy { border-left:1px solid #e8e8e8; }
+       .brand-lockup { gap:20px; min-width:0; }
+       /* Il logo PNG contiene il marchio bianco su trasparenza: serve uno sfondo rosso. */
+       .company-logo {
+         display:block; flex:0 0 auto; width:clamp(150px,17vw,205px);
+         height:64px; max-height:64px; padding:5px 8px;
+         object-fit:contain; background:#e10308; border-radius:10px;
+       }
+       .brand-copy { border-left:1px solid #e8e8e8; padding-left:17px; }
        .brand { color:#e10308 !important; letter-spacing:.075em; }
        .subtitle { color:#777 !important; letter-spacing:.15em; }
        .header button {
@@ -1332,7 +1337,7 @@ async function restoreContract(contract) {
        @media(max-width:700px) {
          .header { min-height:72px; padding:9px 13px; }
          .brand-lockup { gap:11px; }
-         .company-logo { width:94px; max-height:52px; }
+         .company-logo { width:112px; height:44px; max-height:44px; padding:4px 6px; }
          .brand-copy { padding-left:10px; }
          .brand { font-size:13px; }
          .subtitle { font-size:8px; }
