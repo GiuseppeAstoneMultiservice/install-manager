@@ -69,6 +69,11 @@ export default function App() {
  const [installationVariableQuote, setInstallationVariableQuote] = useState('');
  const [installationNotes, setInstallationNotes] = useState('');
  const [clients, setClients] = useState([]);
+ const [showClientForm, setShowClientForm] = useState(false);
+ const [editingClientId, setEditingClientId] = useState(null);
+ const [clientName, setClientName] = useState('');
+ const [clientPhone, setClientPhone] = useState('');
+ const [clientEmail, setClientEmail] = useState('');
  const [providers, setProviders] = useState([]);
  const [contracts, setContracts] = useState([]);
 
@@ -288,7 +293,7 @@ const menu = [
 .order('created_at', { ascending: false }),
         supabase
  .from('clients')
- .select('id, name')
+ .select('id, name, phone, email')
  .is('deleted_at', null)
  .order('name'),
          supabase.from('providers').select('id, name').eq('active', true).order('name')
@@ -436,7 +441,7 @@ if (trashContractResult.error) {
 setTrashContracts(trashContractResult.data || []);
      const trashClientResult = await supabase
  .from('clients')
- .select('id, name, deleted_at')
+ .select('id, name, phone, email, deleted_at')
  .not('deleted_at', 'is', null);
 
 if (trashClientResult.error) {
@@ -611,22 +616,57 @@ setTrashInstallations(trashInstallationResult.data || []);
    setPage('home');
  }
 
- async function addClient() {
-   const name = prompt('Nome del cliente:');
-   if (!name?.trim()) return;
+ function openNewClientForm() {
+   setEditingClientId(null);
+   setClientName('');
+   setClientPhone('');
+   setClientEmail('');
+   setShowClientForm(true);
+   setError('');
+ }
 
-   const { error } = await supabase
-     .from('clients')
-     .insert({ name: name.trim() });
+ function openEditClientForm(client) {
+   setEditingClientId(client.id);
+   setClientName(client.name || '');
+   setClientPhone(client.phone || '');
+   setClientEmail(client.email || '');
+   setShowClientForm(true);
+   setError('');
+ }
 
-   if (error) {
-     alert('Errore: ' + error.message);
+ async function saveClient(event) {
+   event.preventDefault();
+   if (!clientName.trim()) {
+     setError('Inserisci il nome del cliente.');
      return;
    }
 
+   setSaving(true);
+   setError('');
+   const payload = {
+     name: clientName.trim(),
+     phone: clientPhone.trim() || null,
+     email: clientEmail.trim() || null
+   };
+
+   const result = editingClientId
+     ? await supabase.from('clients').update(payload).eq('id', editingClientId)
+     : await supabase.from('clients').insert(payload);
+
+   setSaving(false);
+   if (result.error) {
+     setError('Errore durante il salvataggio del cliente: ' + result.error.message);
+     return;
+   }
+
+   setShowClientForm(false);
+   setEditingClientId(null);
+   setClientName('');
+   setClientPhone('');
+   setClientEmail('');
    await loadData();
-   alert('Cliente inserito!');
  }
+
  async function restoreClient(client) {
    if (!isAdmin) return;
 
@@ -1966,24 +2006,88 @@ button:disabled { opacity:.58 !important; cursor:not-allowed !important; }
            )}
 {page === 'clients' && (
  <>
-   <button className="add-button" onClick={addClient}>
-     <Plus size={19} /> Nuovo cliente
-   </button>
+   <div className="toolbar" style={{ justifyContent: 'flex-end' }}>
+     <button className="add-button" onClick={openNewClientForm}>
+       <Plus size={19} /> Nuovo cliente
+     </button>
+   </div>
+
+   {showClientForm && (
+     <form onSubmit={saveClient} className="installation-card" style={{ marginBottom: 18 }}>
+       <h3 style={{ marginTop: 0 }}>{editingClientId ? 'Modifica cliente' : 'Nuovo cliente'}</h3>
+
+       <label style={labelStyle}>Nome e cognome / Ragione sociale *</label>
+       <input
+         style={inputStyle}
+         value={clientName}
+         onChange={e => setClientName(e.target.value)}
+         placeholder="Nome cliente"
+         required
+       />
+
+       <label style={labelStyle}>Numero di telefono</label>
+       <input
+         style={inputStyle}
+         type="tel"
+         autoComplete="tel"
+         value={clientPhone}
+         onChange={e => setClientPhone(e.target.value)}
+         placeholder="Es. 333 1234567"
+       />
+
+       <label style={labelStyle}>Email</label>
+       <input
+         style={inputStyle}
+         type="email"
+         autoComplete="email"
+         value={clientEmail}
+         onChange={e => setClientEmail(e.target.value)}
+         placeholder="nome@esempio.it"
+       />
+
+       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
+         <button type="submit" className="add-button" disabled={saving}>
+           {saving ? 'Salvataggio...' : editingClientId ? 'Salva modifiche' : 'Salva cliente'}
+         </button>
+         <button type="button" className="back-button" onClick={() => setShowClientForm(false)} disabled={saving}>
+           Annulla
+         </button>
+       </div>
+     </form>
+   )}
 
    {clients.map(c => (
      <div className="installation-card" key={c.id}>
        <strong>{c.name}</strong>
-
-       {isAdmin && (
+       {c.phone && (
+         <p style={{ margin: '10px 0 0' }}>
+           <a href={`tel:${c.phone}`} style={{ color: 'inherit', textDecoration: 'none' }}>Telefono: {c.phone}</a>
+         </p>
+       )}
+       {c.email && (
+         <p style={{ margin: '6px 0 0' }}>
+           <a href={`mailto:${c.email}`} style={{ color: 'inherit', textDecoration: 'none' }}>Email: {c.email}</a>
+         </p>
+       )}
+       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
          <button
            type="button"
-           onClick={() => deleteClient(c)}
-           className="add-button"
-           style={{ marginTop: 10, background: '#b90006' }}
+           onClick={() => openEditClientForm(c)}
+           className="back-button"
          >
-           <Trash2 size={16} /> Sposta nel Cestino
+           <Pencil size={16} /> Modifica
          </button>
-       )}
+         {isAdmin && (
+           <button
+             type="button"
+             onClick={() => deleteClient(c)}
+             className="add-button"
+             style={{ background: '#b90006' }}
+           >
+             <Trash2 size={16} /> Sposta nel Cestino
+           </button>
+         )}
+       </div>
      </div>
    ))}
 
@@ -2335,6 +2439,8 @@ button:disabled { opacity:.58 !important; cursor:not-allowed !important; }
        borderBottom: '1px solid #e7e7e7'
      }}>
        <strong>{client.name}</strong>
+       {client.phone && <p>Telefono: {client.phone}</p>}
+       {client.email && <p>Email: {client.email}</p>}
 
        <br />
 
