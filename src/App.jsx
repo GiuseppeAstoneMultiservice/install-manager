@@ -364,7 +364,8 @@ const menu = [
        const eoloFaultTariffs = [
          { name: 'Guasto KO', amount: 0 },
          { name: 'Guasto NBD KO', amount: 60 },
-         { name: 'Guasto OK', amount: 60 }
+         { name: 'Guasto OK', amount: 60 },
+         { name: 'RICONOSCIMENTO KO', amount: 35 }
        ];
        const existingEoloNames = new Set(
          (installationTariffData || [])
