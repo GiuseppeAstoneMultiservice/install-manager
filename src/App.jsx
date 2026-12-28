@@ -5,7 +5,7 @@ import {
  BarChart3, Settings, Plus, Search,
  ArrowLeft, MapPin, LogOut, LoaderCircle,
  FileText, CalendarClock, X, ChevronDown,
- ChevronRight, Pencil, Trash2, UserPlus, KeyRound
+ ChevronRight, Pencil, Trash2, UserPlus, KeyRound, RefreshCw
 } from 'lucide-react';
 import { supabase } from './supabase';
 
@@ -45,6 +45,7 @@ export default function App() {
  const [user, setUser] = useState(null);
  const [profile, setProfile] = useState(null);
  const [loading, setLoading] = useState(true);
+ const [refreshing, setRefreshing] = useState(false);
  const [email, setEmail] = useState('');
  const [password, setPassword] = useState('');
  const [loginError, setLoginError] = useState('');
@@ -590,6 +591,18 @@ setTrashInstallations(trashInstallationResult.data || []);
      }
 
      alert('Password reimpostata. Comunica la nuova password al dipendente.');
+   }
+ }
+
+ async function refreshData() {
+   if (!user || refreshing) return;
+   setRefreshing(true);
+   try {
+     await loadData();
+   } catch (refreshError) {
+     setError('Errore durante l’aggiornamento: ' + (refreshError?.message || 'riprova.'));
+   } finally {
+     setRefreshing(false);
    }
  }
 
@@ -1479,6 +1492,8 @@ async function restoreContract(contract) {
        .search-box input { color:#252a32 !important; font-size:14px !important; }
        input:not([type=checkbox]):not([type=radio]), select, textarea { min-height:43px; border:1px solid #dfe2e7 !important; border-radius:12px !important; background:#fff !important; color:#252a32 !important; padding:11px 13px !important; }
        input:focus,select:focus,textarea:focus { outline:3px solid rgba(225,3,8,.10) !important; border-color:var(--brand-red) !important; }
+       @keyframes installManagerRefreshSpin { to { transform: rotate(360deg); } }
+       .refresh-button.is-refreshing svg { animation: installManagerRefreshSpin .8s linear infinite; }
        .status { padding:7px 12px !important; border-radius:999px !important; background:#fff0f0 !important; color:var(--brand-red-dark) !important; font-weight:850 !important; }
        footer { color:#9399a2 !important; padding:28px 12px !important; font-size:11px !important; letter-spacing:.08em !important; }
        @media(max-width:700px) {
@@ -1508,9 +1523,21 @@ async function restoreContract(contract) {
            <div className="subtitle">GESTIONALE AZIENDALE</div>
          </div>
        </div>
-       <button onClick={logout} title="Esci" style={logoutStyle}>
-         <LogOut size={20} />
-       </button>
+       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+         <button
+           onClick={refreshData}
+           title={refreshing ? 'Aggiornamento in corso…' : 'Aggiorna dati'}
+           aria-label="Aggiorna dati"
+           disabled={refreshing}
+           className={refreshing ? 'refresh-button is-refreshing' : 'refresh-button'}
+           style={{ ...logoutStyle, opacity: refreshing ? 0.55 : 1, cursor: refreshing ? 'wait' : 'pointer' }}
+         >
+           <RefreshCw size={20} />
+         </button>
+         <button onClick={logout} title="Esci" aria-label="Esci" style={logoutStyle}>
+           <LogOut size={20} />
+         </button>
+       </div>
      </header>
 
      <main className="main">
