@@ -1,307 +1,269 @@
-* {
-  box-sizing: border-box;
+/* ==========================================================
+   INSTALL MANAGER — TEMA AZIENDALE ROSSO / BIANCO
+   Foglio completo per src/style.css
+   ========================================================== */
+
+:root {
+  color-scheme: light;
+  --im-red: #e10308;
+  --im-red-dark: #b90006;
+  --im-red-soft: #fff0f0;
+  --im-bg: #f3f4f7;
+  --im-white: #ffffff;
+  --im-text: #20242b;
+  --im-muted: #737b87;
+  --im-border: #e5e7eb;
+  --im-shadow: 0 7px 22px rgba(24, 28, 38, .06);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--im-text);
+  background: var(--im-bg);
 }
 
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { min-height: 100%; margin: 0; }
 body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background: #f3f5f9;
-  color: #172033;
+  min-width: 320px;
+  background: var(--im-bg) !important;
+  color: var(--im-text) !important;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: not-allowed !important; opacity: .58 !important; }
+
+/* Contenitore generale */
+#root .app {
+  min-height: 100vh !important;
+  color: var(--im-text) !important;
+  background: linear-gradient(180deg, #fff 0, #f8f8fa 220px, var(--im-bg) 100%) !important;
 }
 
-button, input {
-  font: inherit;
+/* Intestazione e logo */
+#root .app .header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 50 !important;
+  min-height: 86px !important;
+  padding: 11px clamp(16px, 4vw, 64px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  color: var(--im-text) !important;
+  background: rgba(255,255,255,.97) !important;
+  border: 0 !important;
+  border-bottom: 1px solid #e8e9ed !important;
+  box-shadow: 0 7px 25px rgba(24,28,38,.075) !important;
+  backdrop-filter: blur(16px);
 }
-
-button {
-  cursor: pointer;
+#root .app .brand-lockup { display: flex !important; align-items: center !important; gap: 16px !important; min-width: 0 !important; }
+#root .app .company-logo {
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: clamp(142px, 16vw, 205px) !important;
+  height: 60px !important;
+  max-height: 60px !important;
+  padding: 5px 9px !important;
+  object-fit: contain !important;
+  background: var(--im-red) !important;
+  border: 0 !important;
+  border-radius: 13px !important;
+  box-shadow: 0 5px 15px rgba(225,3,8,.18) !important;
 }
-
-.app {
-  min-height: 100vh;
+#root .app .brand-copy { min-width: 0 !important; padding-left: 16px !important; border-left: 1px solid var(--im-border) !important; }
+#root .app .brand {
+  color: var(--im-red) !important;
+  font-size: clamp(16px, 2vw, 23px) !important;
+  font-weight: 900 !important;
+  letter-spacing: .075em !important;
+  white-space: nowrap !important;
 }
-
-.header {
-  background: #111827;
-  color: white;
-  padding: 22px 6%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+#root .app .subtitle { margin-top: 5px !important; color: #858c96 !important; font-size: 10px !important; font-weight: 800 !important; letter-spacing: .15em !important; }
+#root .app .header > div:last-child { display: flex !important; align-items: center !important; gap: 9px !important; }
+#root .app .header button {
+  width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+  color: var(--im-red) !important;
+  background: var(--im-red-soft) !important;
+  border: 1px solid #f1cfd0 !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+  transition: .18s ease !important;
 }
+#root .app .header button:hover:not(:disabled) { color: #fff !important; background: var(--im-red) !important; transform: translateY(-2px) !important; box-shadow: 0 7px 17px rgba(225,3,8,.2) !important; }
+#root .app .refresh-button.is-refreshing svg { animation: im-refresh-spin .8s linear infinite; }
+@keyframes im-refresh-spin { to { transform: rotate(360deg); } }
 
-.brand {
-  font-size: 19px;
-  font-weight: 850;
-  letter-spacing: 1.2px;
+/* Area contenuti e titoli */
+#root .app .main { width: min(1320px, calc(100% - 48px)) !important; margin: 0 auto !important; padding: 34px 0 58px !important; }
+#root .app h1 { color: var(--im-text) !important; font-weight: 900 !important; letter-spacing: -.035em !important; }
+#root .app .welcome {
+  position: relative !important;
+  overflow: hidden !important;
+  margin: 0 0 30px !important;
+  padding: 35px clamp(22px, 4vw, 43px) !important;
+  background: linear-gradient(115deg, #fff 0%, #fff 68%, #fff0f0 100%) !important;
+  border: 1px solid #f0d7d8 !important;
+  border-left: 6px solid var(--im-red) !important;
+  border-radius: 23px !important;
+  box-shadow: 0 13px 34px rgba(30,34,45,.07) !important;
 }
+#root .app .welcome h1 { position: relative !important; margin: 9px 0 8px !important; font-size: clamp(29px, 4vw, 42px) !important; line-height: 1.12 !important; }
+#root .app .welcome p { position: relative !important; margin: 0 !important; color: var(--im-muted) !important; font-size: 15px !important; line-height: 1.6 !important; }
+#root .app .eyebrow, #root .app .summary-label { color: var(--im-red) !important; font-size: 11px !important; font-weight: 900 !important; letter-spacing: .16em !important; }
+#root .app .section-title { margin: 29px 0 17px !important; color: #252a32 !important; font-size: 20px !important; font-weight: 900 !important; }
+#root .app .main > h1 { margin: 12px 0 22px !important; font-size: clamp(26px, 3vw, 34px) !important; }
 
-.subtitle {
-  margin-top: 5px;
-  color: #aeb9ca;
-  font-size: 12px;
+/* Menu principale */
+#root .app .menu-grid { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)) !important; gap: 17px !important; }
+#root .app .menu-card {
+  position: relative !important;
+  width: 100% !important;
+  min-height: 112px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 15px !important;
+  padding: 20px !important;
+  color: var(--im-text) !important;
+  text-align: left !important;
+  background: #fff !important;
+  border: 1px solid var(--im-border) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--im-shadow) !important;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease !important;
 }
-
-.avatar {
-  width: 43px;
-  height: 43px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #2563eb;
-  color: white;
-  font-weight: 800;
+#root .app .menu-card:hover { transform: translateY(-3px) !important; border-color: #efbfc0 !important; box-shadow: 0 15px 32px rgba(30,34,45,.10) !important; }
+#root .app .menu-icon {
+  flex: 0 0 54px !important;
+  width: 54px !important;
+  height: 54px !important;
+  display: grid !important;
+  place-items: center !important;
+  color: #fff !important;
+  background: var(--im-red) !important;
+  border-radius: 17px !important;
+  box-shadow: 0 7px 16px rgba(225,3,8,.18) !important;
 }
+#root .app .menu-icon svg { width: 25px !important; height: 25px !important; }
+#root .app .menu-label { flex: 1 !important; color: #292e37 !important; font-size: 15px !important; font-weight: 850 !important; line-height: 1.3 !important; }
+#root .app .menu-arrow { margin-left: auto !important; color: var(--im-red) !important; font-size: 24px !important; }
 
-.main {
-  width: min(100% - 32px, 1000px);
-  margin: 34px auto;
+/* Riepiloghi */
+#root .app .summary {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin-top: 27px !important;
+  padding: 23px 27px !important;
+  background: #fff !important;
+  border: 1px solid var(--im-border) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--im-shadow) !important;
 }
+#root .app .summary-number { margin-top: 6px !important; color: var(--im-text) !important; font-size: 39px !important; font-weight: 950 !important; }
+#root .app .summary-text { color: var(--im-muted) !important; font-size: 14px !important; }
 
-.welcome {
-  padding: 27px 30px;
-  background: white;
-  border-radius: 20px;
-  border: 1px solid #e6eaf0;
-  margin-bottom: 30px;
+/* Pulsanti */
+#root .app .back-button, #root .app .add-button, #root .app button[type="submit"] {
+  min-height: 44px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 10px 16px !important;
+  color: #fff !important;
+  background: var(--im-red) !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 5px 14px rgba(225,3,8,.16) !important;
+  transition: .16s ease !important;
 }
+#root .app .back-button { justify-content: flex-start !important; margin: 0 0 15px !important; padding: 9px 14px !important; color: var(--im-red) !important; background: #fff !important; border: 1px solid #efc9ca !important; box-shadow: none !important; }
+#root .app .back-button:hover { background: var(--im-red-soft) !important; }
+#root .app .add-button:hover:not(:disabled), #root .app button[type="submit"]:hover:not(:disabled) { background: var(--im-red-dark) !important; transform: translateY(-1px) !important; box-shadow: 0 8px 18px rgba(225,3,8,.2) !important; }
 
-.eyebrow, .summary-label {
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1.2px;
+/* Ricerca, filtri e moduli */
+#root .app .toolbar { display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 12px !important; margin: 20px 0 !important; }
+#root .app .search-box { flex: 1 !important; min-width: 220px !important; min-height: 48px !important; display: flex !important; align-items: center !important; gap: 9px !important; padding: 0 13px !important; color: var(--im-muted) !important; background: #fff !important; border: 1px solid #e1e4e9 !important; border-radius: 13px !important; box-shadow: 0 4px 13px rgba(30,35,45,.035) !important; }
+#root .app .search-box:focus-within { border-color: var(--im-red) !important; box-shadow: 0 0 0 3px rgba(225,3,8,.08) !important; }
+#root .app .search-box input { flex: 1 !important; width: 100% !important; min-width: 0 !important; min-height: 0 !important; padding: 12px 0 !important; border: 0 !important; outline: 0 !important; background: transparent !important; box-shadow: none !important; }
+#root .app input:not([type="checkbox"]):not([type="radio"]), #root .app select, #root .app textarea {
+  max-width: 100%;
+  min-height: 42px !important;
+  padding: 10px 12px !important;
+  color: #252a32 !important;
+  background: #fff !important;
+  border: 1px solid #dfe3e9 !important;
+  border-radius: 10px !important;
+  accent-color: var(--im-red);
 }
+#root .app textarea { min-height: 90px !important; resize: vertical; }
+#root .app input:focus, #root .app select:focus, #root .app textarea:focus { outline: 3px solid rgba(225,3,8,.10) !important; border-color: var(--im-red) !important; }
+#root .app input[type="checkbox"], #root .app input[type="radio"] { accent-color: var(--im-red) !important; }
 
-h1 {
-  font-size: 30px;
-  margin: 10px 0 7px;
-  letter-spacing: -0.8px;
+/* Schede, elenchi e stati */
+#root .app .installation-card, #root .app .empty, #root .app .notice {
+  margin: 13px 0 !important;
+  padding: 20px !important;
+  color: #292e37 !important;
+  background: #fff !important;
+  border: 1px solid var(--im-border) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--im-shadow) !important;
 }
+#root .app .installation-card strong { color: #252a32 !important; font-weight: 850 !important; }
+#root .app .installation-card p { color: #68717d !important; line-height: 1.55 !important; }
+#root .app .status { display: inline-flex !important; align-items: center !important; padding: 6px 10px !important; color: var(--im-red-dark) !important; background: var(--im-red-soft) !important; border-radius: 999px !important; font-size: 12px !important; font-weight: 800 !important; }
+#root .app .empty, #root .app .notice { padding: 38px 21px !important; text-align: center !important; color: var(--im-muted) !important; }
+#root .app .empty h3, #root .app .notice h3 { color: var(--im-text) !important; }
+#root .app footer { padding: 26px 12px !important; color: #969da7 !important; text-align: center !important; font-size: 11px !important; }
 
-.welcome p {
-  margin: 0;
-  color: #64748b;
+/* Tabelle e contenitori generici */
+#root .app table { width: 100%; border-collapse: collapse; }
+#root .app th { color: #555d68; background: #f8f8fa; font-weight: 800; }
+#root .app th, #root .app td { padding: 11px 12px; border-bottom: 1px solid var(--im-border); text-align: left; }
+#root .app hr { border: 0; border-top: 1px solid var(--im-border); }
+#root .app a { color: var(--im-red); }
+
+/* Responsive */
+@media (max-width: 760px) {
+  #root .app .header { min-height: 70px !important; padding: 9px 12px !important; }
+  #root .app .brand-lockup { gap: 9px !important; }
+  #root .app .company-logo { width: 108px !important; height: 43px !important; max-height: 43px !important; padding: 4px 6px !important; border-radius: 10px !important; }
+  #root .app .brand-copy { padding-left: 9px !important; }
+  #root .app .brand { font-size: 12px !important; letter-spacing: .035em !important; }
+  #root .app .subtitle { margin-top: 3px !important; font-size: 7px !important; letter-spacing: .08em !important; }
+  #root .app .header button { width: 39px !important; height: 39px !important; min-height: 39px !important; border-radius: 11px !important; }
+  #root .app .main { width: calc(100% - 24px) !important; padding: 22px 0 36px !important; }
+  #root .app .welcome { margin-bottom: 22px !important; padding: 23px 18px !important; border-radius: 18px !important; }
+  #root .app .welcome h1 { font-size: 28px !important; }
+  #root .app .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 11px !important; }
+  #root .app .menu-card { min-height: 91px !important; gap: 9px !important; padding: 12px 10px !important; border-radius: 15px !important; }
+  #root .app .menu-icon { flex-basis: 41px !important; width: 41px !important; height: 41px !important; border-radius: 12px !important; }
+  #root .app .menu-icon svg { width: 20px !important; height: 20px !important; }
+  #root .app .menu-label { font-size: 12px !important; }
+  #root .app .menu-arrow { font-size: 18px !important; }
+  #root .app .summary { padding: 18px !important; }
+  #root .app .toolbar { align-items: stretch !important; }
+  #root .app .search-box { min-width: 100% !important; }
+  #root .app .installation-card, #root .app .empty, #root .app .notice { padding: 16px !important; border-radius: 15px !important; }
 }
-
-.section-title {
-  font-size: 17px;
-  font-weight: 800;
-  margin-bottom: 15px;
+@media (max-width: 390px) {
+  #root .app .menu-grid { grid-template-columns: 1fr !important; }
+  #root .app .menu-card { min-height: 75px !important; }
+  #root .app .brand { font-size: 11px !important; }
 }
-
-.menu-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.menu-card {
-  position: relative;
-  min-height: 145px;
-  border: 1px solid #e4e9f1;
-  background: white;
-  border-radius: 17px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 13px;
-  text-align: left;
-  transition: transform .15s, box-shadow .15s;
-}
-
-.menu-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 22px #17203312;
-}
-
-.menu-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-}
-
-.menu-label {
-  font-size: 15px;
-  font-weight: 750;
-}
-
-.menu-arrow {
-  position: absolute;
-  right: 19px;
-  bottom: 17px;
-  color: #94a3b8;
-  font-size: 25px;
-}
-
-.summary {
-  margin-top: 24px;
-  padding: 22px;
-  border-radius: 17px;
-  background: white;
-  border: 1px solid #e4e9f1;
-}
-
-.summary-number {
-  font-size: 34px;
-  font-weight: 850;
-  margin-top: 8px;
-}
-
-.summary-text {
-  color: #64748b;
-  font-size: 13px;
-}
-
-.back-button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 0;
-  background: transparent;
-  color: #2563eb;
-  font-weight: 700;
-  padding: 10px 0;
-  margin-bottom: 15px;
-}
-
-.toolbar {
-  display: flex;
-  gap: 10px;
-  margin: 22px 0;
-}
-
-.search-box {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  background: white;
-  border: 1px solid #e1e6ee;
-  border-radius: 11px;
-  padding: 0 13px;
-  color: #64748b;
-}
-
-.search-box input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  padding: 13px 0;
-  background: transparent;
-}
-
-.add-button {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  border: 0;
-  background: #2563eb;
-  color: white;
-  padding: 0 17px;
-  border-radius: 11px;
-  font-weight: 750;
-}
-
-.empty, .notice {
-  background: white;
-  border: 1px solid #e4e9f1;
-  border-radius: 17px;
-  padding: 45px 20px;
-  text-align: center;
-  color: #64748b;
-}
-
-.empty h3, .notice h3 {
-  color: #172033;
-  margin-bottom: 7px;
-}
-
-.empty p, .notice p {
-  font-size: 14px;
-  margin: 0;
-}
-
-.installation-card {
-  padding: 19px;
-  background: white;
-  border: 1px solid #e4e9f1;
-  border-radius: 15px;
-  margin-bottom: 12px;
-}
-
-.installation-card strong {
-  font-size: 16px;
-}
-
-.installation-card p {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #64748b;
-  font-size: 13px;
-  margin: 10px 0;
-}
-
-.status {
-  display: inline-block;
-  background: #eff6ff;
-  color: #1d4ed8;
-  padding: 6px 10px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-footer {
-  padding: 25px;
-  text-align: center;
-  color: #94a3b8;
-  font-size: 11px;
-}
-
-@media (min-width: 700px) {
-  .menu-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 480px) {
-  .header {
-    padding: 18px 20px;
-  }
-
-  .main {
-    margin-top: 22px;
-  }
-
-  .welcome {
-    padding: 23px;
-  }
-
-  h1 {
-    font-size: 26px;
-  }
-
-  .menu-card {
-    min-height: 130px;
-    padding: 15px;
-  }
-
-  .toolbar {
-    flex-wrap: wrap;
-  }
-
-  .search-box {
-    flex-basis: 100%;
-  }
-
-  .add-button {
-    min-height: 43px;
-  }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
