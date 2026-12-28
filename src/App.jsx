@@ -1560,6 +1560,101 @@ footer { padding:27px 12px; color:#969da7; text-align:center; font-size:11px; le
   *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; }
 }
 
+/* INSTALL MANAGER — RESTYLING V2: regole ad alta priorità per rendere
+   il nuovo layout evidente anche in presenza degli stili inline esistenti. */
+:root {
+  --brand-red: #e10308;
+  --brand-red-dark: #b90006;
+  --brand-soft: #fff0f0;
+  --page-bg: #f3f4f7;
+  --surface: #ffffff;
+  --ink: #20242b;
+  --muted: #737b87;
+  --line: #e5e7eb;
+}
+html, body, #root { min-height:100%; }
+body { background:#f3f4f7 !important; color:#20242b !important; }
+.app { min-height:100vh !important; background:linear-gradient(180deg,#fff 0,#f7f7f9 210px,#f3f4f7 100%) !important; }
+.header {
+  min-height:88px !important; padding:12px clamp(18px,4vw,64px) !important;
+  background:rgba(255,255,255,.97) !important; border-bottom:1px solid #e8e9ed !important;
+  box-shadow:0 8px 28px rgba(24,28,38,.08) !important; backdrop-filter:blur(16px) !important;
+}
+.brand-lockup { gap:16px !important; }
+.company-logo { width:clamp(145px,17vw,205px) !important; height:62px !important; padding:5px 9px !important; border-radius:14px !important; box-shadow:0 6px 16px rgba(225,3,8,.18) !important; }
+.brand-copy { padding-left:17px !important; border-left:1px solid #e5e7eb !important; }
+.brand { color:#e10308 !important; font-size:clamp(17px,2vw,23px) !important; font-weight:900 !important; letter-spacing:.075em !important; }
+.subtitle { color:#8a9099 !important; font-size:10px !important; font-weight:800 !important; letter-spacing:.16em !important; }
+.header > div:last-child { gap:9px !important; }
+.header button {
+  width:44px !important; height:44px !important; padding:0 !important; display:grid !important; place-items:center !important;
+  border:1px solid #f1cfd0 !important; border-radius:14px !important; background:#fff0f0 !important;
+  color:#e10308 !important; box-shadow:none !important; transition:all .18s ease !important;
+}
+.header button:hover:not(:disabled) { transform:translateY(-2px) !important; background:#e10308 !important; color:#fff !important; box-shadow:0 7px 17px rgba(225,3,8,.2) !important; }
+.main { width:min(1320px,calc(100% - 48px)) !important; margin:0 auto !important; padding:34px 0 58px !important; }
+.welcome {
+  margin:0 0 30px !important; padding:36px clamp(24px,4vw,44px) !important;
+  border:1px solid #f0d7d8 !important; border-left:6px solid #e10308 !important; border-radius:24px !important;
+  background:linear-gradient(115deg,#fff 0%,#fff 68%,#fff0f0 100%) !important;
+  box-shadow:0 14px 36px rgba(30,34,45,.075) !important;
+}
+.welcome h1 { margin:9px 0 8px !important; color:#20242b !important; font-size:clamp(30px,4vw,43px) !important; font-weight:900 !important; letter-spacing:-.045em !important; }
+.welcome p { color:#737b87 !important; font-size:15px !important; }
+.eyebrow,.summary-label { color:#e10308 !important; font-weight:900 !important; letter-spacing:.16em !important; }
+.section-title { margin:30px 0 17px !important; color:#252a32 !important; font-size:20px !important; font-weight:900 !important; }
+.menu-grid { grid-template-columns:repeat(auto-fit,minmax(235px,1fr)) !important; gap:17px !important; }
+.menu-card {
+  min-height:112px !important; padding:21px !important; gap:16px !important; border:1px solid #e5e7eb !important;
+  border-radius:21px !important; background:#fff !important; color:#20242b !important;
+  box-shadow:0 6px 19px rgba(24,28,38,.055) !important; transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease !important;
+}
+.menu-card:hover { transform:translateY(-4px) !important; border-color:#efbfc0 !important; box-shadow:0 15px 32px rgba(30,34,45,.10) !important; }
+.menu-icon { flex:0 0 56px !important; width:56px !important; height:56px !important; border-radius:17px !important; background:#e10308 !important; box-shadow:0 7px 16px rgba(225,3,8,.2) !important; }
+.menu-label { color:#252a32 !important; font-size:15px !important; font-weight:850 !important; }
+.menu-arrow { color:#e10308 !important; }
+.summary { margin-top:28px !important; padding:24px 28px !important; border:1px solid #e5e7eb !important; border-radius:21px !important; background:#fff !important; box-shadow:0 6px 19px rgba(24,28,38,.05) !important; }
+.summary-number { color:#20242b !important; font-size:40px !important; font-weight:950 !important; }
+.summary-text { color:#737b87 !important; }
+.main > h1 { margin:12px 0 22px !important; color:#20242b !important; font-size:clamp(26px,3vw,34px) !important; font-weight:900 !important; letter-spacing:-.035em !important; }
+.back-button { min-height:43px !important; padding:10px 16px !important; border:1px solid #efc9ca !important; border-radius:13px !important; background:#fff !important; color:#c90007 !important; font-weight:800 !important; box-shadow:none !important; }
+.add-button,button[type="submit"] { min-height:45px !important; padding:11px 17px !important; border:0 !important; border-radius:13px !important; background:#e10308 !important; color:#fff !important; font-weight:850 !important; box-shadow:0 6px 15px rgba(225,3,8,.17) !important; }
+.toolbar { gap:13px !important; margin:20px 0 !important; }
+.search-box { min-height:49px !important; border:1px solid #e1e4e9 !important; border-radius:14px !important; background:#fff !important; box-shadow:0 4px 13px rgba(30,35,45,.035) !important; }
+.installation-card,.empty,.notice {
+  margin:14px 0 !important; padding:21px !important; border:1px solid #e5e7eb !important;
+  border-radius:19px !important; background:#fff !important; color:#292e37 !important;
+  box-shadow:0 6px 19px rgba(24,28,38,.05) !important;
+}
+.installation-card strong { color:#252a32 !important; font-weight:850 !important; }
+.installation-card p { color:#68717d !important; line-height:1.55 !important; }
+input:not([type="checkbox"]):not([type="radio"]),select,textarea {
+  min-height:43px !important; padding:10px 12px !important; border:1px solid #dfe3e9 !important;
+  border-radius:11px !important; background:#fff !important; color:#252a32 !important;
+}
+input:focus,select:focus,textarea:focus { outline:3px solid rgba(225,3,8,.10) !important; border-color:#e10308 !important; }
+button:disabled { opacity:.58 !important; cursor:not-allowed !important; }
+@media(max-width:760px) {
+  .header { min-height:70px !important; padding:9px 13px !important; }
+  .brand-lockup { gap:9px !important; }
+  .company-logo { width:110px !important; height:43px !important; max-height:43px !important; padding:4px 6px !important; }
+  .brand-copy { padding-left:9px !important; }
+  .brand { font-size:12px !important; letter-spacing:.035em !important; }
+  .subtitle { font-size:7px !important; letter-spacing:.08em !important; }
+  .header button { width:39px !important; height:39px !important; border-radius:12px !important; }
+  .main { width:calc(100% - 24px) !important; padding:22px 0 36px !important; }
+  .welcome { margin-bottom:22px !important; padding:23px 19px !important; border-radius:19px !important; }
+  .welcome h1 { font-size:29px !important; }
+  .menu-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:11px !important; }
+  .menu-card { min-height:94px !important; padding:13px 10px !important; gap:9px !important; border-radius:16px !important; }
+  .menu-icon { flex-basis:42px !important; width:42px !important; height:42px !important; border-radius:13px !important; }
+  .menu-label { font-size:12px !important; }
+  .menu-arrow { font-size:19px !important; }
+  .toolbar { align-items:stretch !important; }
+  .search-box { min-width:100% !important; }
+}
+@media(max-width:390px) { .menu-grid { grid-template-columns:1fr !important; } .menu-card { min-height:76px !important; } }
+
      `}</style>
      <header className="header">
        <div className="brand-lockup">
