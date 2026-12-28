@@ -1814,7 +1814,7 @@ button:disabled { opacity:.58 !important; cursor:not-allowed !important; }
                    }} required>
                      <option value="">Seleziona tipo di intervento</option>
                      {installationTariffs.filter(t => t.provider_id === installationProviderId).map(tariff => (
-                       <option key={tariff.id} value={tariff.id}>{tariff.name}</option>
+                       <option key={tariff.id} value={tariff.id}>{(tariff.name || "").toUpperCase()}</option>
                      ))}
                    </select>
 
