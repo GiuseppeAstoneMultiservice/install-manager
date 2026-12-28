@@ -16,6 +16,16 @@ function formatMoney(value) {
  });
 }
 
+function getInstallationExtraTotal(installation) {
+ const details = String(installation?.extra_details || '');
+ const readAmount = (label) => {
+   const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+   const match = details.match(new RegExp(`${escapedLabel}:\\s*€?\\s*([0-9]+(?:[.,][0-9]{1,2})?)`, 'i'));
+   return match ? Number(match[1].replace(',', '.')) || 0 : 0;
+ };
+ return readAmount('Costi aggiuntivi') + readAmount('Preventivo variabile');
+}
+
 function getCreationYearMonth(date) {
  if (!date) return '';
 
@@ -1724,6 +1734,28 @@ async function restoreContract(contract) {
 
                                  {isOpen && (
                                    <div style={{ padding: '0 10px 10px', background: '#fafafa' }}>
+                                     {isAdmin && (() => {
+                                       const groupExtraTotal = group.items.reduce(
+                                         (sum, item) => sum + getInstallationExtraTotal(item),
+                                         0
+                                       );
+                                       const groupGrandTotal = groupTotal + groupExtraTotal;
+                                       const summaryItems = [
+                                         { label: 'TOTALI', value: groupGrandTotal },
+                                         { label: 'INTERVENTI', value: groupTotal },
+                                         { label: 'COSTI EXTRA', value: groupExtraTotal }
+                                       ];
+                                       return (
+                                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: 9, paddingTop: 10 }}>
+                                           {summaryItems.map(summary => (
+                                             <div key={summary.label} style={{ background: '#fff', border: '1px solid #eadede', borderRadius: 10, padding: '12px 13px' }}>
+                                               <span style={{ display: 'block', color: '#777', fontSize: 11, fontWeight: 800, letterSpacing: '.04em' }}>{summary.label}</span>
+                                               <strong style={{ display: 'block', color: '#e10308', fontSize: 19, marginTop: 5 }}>{formatMoney(summary.value)}</strong>
+                                             </div>
+                                           ))}
+                                         </div>
+                                       );
+                                     })()}
                                      {group.items.map(item => {
                                        const compensation = isAdmin
                                          ? installationCompensations.find(row => row.installation_id === item.id)
